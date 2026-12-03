@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>門市數位回報系統 | ZKS_001</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --text: #f5f5f5;
+      --muted: #9e9e9e;
+      --primary: #e65100;
+      --primary-hover: #ff6d00;
+      --success: #2e7d32;
+      --error: #c62828;
+      --border: #333333;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    .container { width: 100%; max-width: 440px; background: var(--card); border-radius: 16px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+    .header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* 分頁切換 */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #141414; padding: 4px; border-radius: 10px; }
+    .tab-btn { flex: 1; padding: 12px 8px; border: none; border-radius: 8px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* 表單區塊 */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+    select { width: 100%; padding: 12px; border-radius: 10px; background: #2a2a2a; color: var(--text); border: 1px solid var(--border); font-size: 15px; outline: none; }
+
+    /* 拍照上傳框 */
+    .upload-box {
+      border: 2px dashed #444; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer;
+      background: #181818; transition: 0.2s; position: relative;
+    }
+    .upload-box:active { background: #222; border-color: var(--primary); }
+    .upload-box input[type="file"] { display: none; }
+    .upload-icon { font-size: 36px; margin-bottom: 8px; }
+    .upload-text { font-size: 15px; font-weight: 600; color: var(--text); }
+    .upload-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* 圖片預覽 */
+    .preview-wrap { margin-top: 16px; display: none; text-align: center; }
+    .preview-wrap img { max-width: 100%; max-height: 280px; border-radius: 10px; border: 1px solid var(--border); object-fit: contain; }
+    .file-info { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* 送出按鈕 */
+    .submit-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--primary); color: #fff;
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 20px; transition: 0.2s;
+    }
+    .submit-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+    .submit-btn:not(:disabled):active { background: var(--primary-hover); transform: scale(0.98); }
+
+    /* 狀態提示 */
+    .status { margin-top: 16px; padding: 12px; border-radius: 10px; font-size: 14px; text-align: center; display: none; font-weight: 500; }
+    .status.success { background: rgba(46, 125, 50, 0.2); border: 1px solid var(--success); color: #81c784; }
+    .status.error { background: rgba(198, 40, 40, 0.2); border: 1px solid var(--error); color: #e57373; }
+    .status.loading { background: rgba(230, 81, 0, 0.15); border: 1px solid var(--primary); color: #ffb74d; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>門市數位回報系統</h1>
+      <p>門市代碼：ZKS_001 ｜ AI 自動辨識入庫</p>
+    </div>
+
+    <!-- 模式切換 -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabVoucher" onclick="switchMode('OCR_VOUCHER')">📄 單據 OCR</button>
+      <button class="tab-btn" id="tabFridge" onclick="switchMode('DAILY')">❄️ 冰箱溫控</button>
+    </div>
+
+    <!-- 單據分類（僅單據模式顯示） -->
+    <div class="form-group" id="categoryGroup">
+      <label for="category">單據分類</label>
+      <select id="category">
+        <option value="PURCHASE">食材 / 酒水進貨單 (PURCHASE)</option>
+        <option value="EXPENSE">門市雜支 / 零用金 (EXPENSE)</option>
+      </select>
+    </div>
+
+    <!-- 拍照觸發區 -->
+    <div class="form-group">
+      <label id="uploadLabel">拍攝進貨單據 / 發票</label>
+      <div class="upload-box" onclick="document.getElementById('cameraInput').click()">
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleImage(event)" />
+        <div class="upload-icon">📷</div>
+        <div class="upload-text">點擊開啟相機拍照</div>
+        <div class="upload-sub">系統將自動壓縮並以 AI 辨識數據</div>
+      </div>
+      <div class="preview-wrap" id="previewWrap">
+        <img id="previewImg" alt="預覽照片" />
+        <div class="file-info" id="fileInfo"></div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitData()" disabled>請先拍攝照片</button>
+    <div class="status" id="statusBox"></div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://n8n-xhdx-production-e9a02172.up.railway.app/webhook/zks-staff-report";
+    let currentMode = "OCR_VOUCHER";
+    let compressedBase64 = "";
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabVoucher").classList.toggle("active", mode === "OCR_VOUCHER");
+      document.getElementById("tabFridge").classList.toggle("active", mode === "DAILY");
+      document.getElementById("categoryGroup").style.display = mode === "OCR_VOUCHER" ? "block" : "none";
+      document.getElementById("uploadLabel").innerText = mode === "OCR_VOUCHER" ? "拍攝進貨單據 / 發票" : "拍攝冰箱溫度計螢幕";
+      resetForm();
+    }
+
+    function resetForm() {
+      compressedBase64 = "";
+      document.getElementById("cameraInput").value = "";
+      document.getElementById("previewWrap").style.display = "none";
+      document.getElementById("statusBox").style.display = "none";
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "請先拍攝照片";
+    }
+
+    function handleImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      showStatus("loading", "正在壓縮最佳化照片...");
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1280;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // 輸出為 JPEG Base64（品質 0.75，兼顧清晰度與傳輸速度）
+          compressedBase64 = canvas.toDataURL("image/jpeg", 0.75);
+          const sizeKB = Math.round((compressedBase64.length * 3) / 4 / 1024);
+
+          document.getElementById("previewImg").src = compressedBase64;
+          document.getElementById("fileInfo").innerText = `已最佳化：${width}x${height} (${sizeKB} KB)`;
+          document.getElementById("previewWrap").style.display = "block";
+          document.getElementById("statusBox").style.display = "none";
+
+          const btn = document.getElementById("submitBtn");
+          btn.disabled = false;
+          btn.innerText = currentMode === "OCR_VOUCHER" ? "確認上傳單據" : "確認上傳冰箱溫度";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitData() {
+      if (!compressedBase64) return;
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "上傳與 AI 辨識中...";
+      showStatus("loading", "資料傳輸至雲端管線中，請勿關閉網頁...");
+
+      const payload = currentMode === "OCR_VOUCHER"
+        ? {
+            cycle_type: "OCR_VOUCHER",
+            data: {
+              category: document.getElementById("category").value,
+              img_voucher: compressedBase64
+            }
+          }
+        : {
+            cycle_type: "DAILY",
+            data: {
+              img_fridge: compressedBase64
+            }
+          };
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`伺服器回傳錯誤 (${response.status})`);
+        }
+
+        showStatus("success", "✅ 上傳成功！AI 已完成辨識並寫入資料庫。");
+        setTimeout(() => {
+          resetForm();
+        }, 2500);
+      } catch (err) {
+        showStatus("error", `❌ 上傳失敗：${err.message}（請檢查網路或 n8n CORS 設定）`);
+        btn.disabled = false;
+        btn.innerText = "重新上傳";
+      }
+    }
+
+    function showStatus(type, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = `status ${type}`;
+      box.innerText = msg;
+      box.style.display = "block";
+    }
+  </script>
+</body>
+</html>
