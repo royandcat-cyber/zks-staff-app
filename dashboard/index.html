@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#121417">
+  <title>ZKS-AIO OS｜執行長與店長分級戰情室</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg-base: #121417;
+      --bg-surface: #1b1f24;
+      --bg-elevated: #232931;
+      --bg-input: #15191e;
+      --border-subtle: #2e3540;
+      --border-strong: #404957;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --yellow: #eab308;
+      --yellow-soft: rgba(234, 179, 8, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    [hidden] { display: none !important; }
+
+    .auth-gate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at top, #1f242c 0%, var(--bg-base) 70%);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+
+    .auth-card {
+      width: 100%; max-width: 400px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px 22px; text-align: center; box-shadow: var(--shadow);
+    }
+
+    .spinner {
+      width: 36px; height: 36px; margin: 14px auto;
+      border: 3px solid var(--border-subtle); border-top-color: var(--amber);
+      border-radius: 50%; animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .dash-shell { max-width: 1120px; margin: 0 auto; padding: 16px 16px 40px; }
+
+    .dash-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .dash-title { margin: 0; font-size: 20px; font-weight: 800; }
+    .dash-sub { margin: 2px 0 0; font-size: 12px; color: var(--amber); font-weight: 700; }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .pill-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background-color: var(--bg-surface); border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 800; color: var(--amber);
+    }
+
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated); color: var(--text-primary);
+      font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--amber), var(--amber-dark)); color: #111317; border-color: transparent; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+
+    .card-title { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+    .card-desc { margin: 0 0 12px; font-size: 12px; color: var(--text-secondary); }
+
+    /* Prime Cost 熔斷燈號 */
+    .prime-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+      margin-bottom: 12px;
+    }
+    .prime-banner.is-green { background-color: var(--green-soft); border-color: var(--green); }
+    .prime-banner.is-yellow { background-color: var(--yellow-soft); border-color: var(--yellow); }
+    .prime-banner.is-red { background-color: var(--red-soft); border-color: var(--red); }
+
+    .prime-value { font-size: 28px; font-weight: 900; }
+
+    /* BEP 進度條 */
+    .progress-track {
+      width: 100%; height: 14px; border-radius: 999px;
+      background-color: var(--bg-input); border: 1px solid var(--border-subtle); overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--amber), var(--green));
+      transition: width 0.3s ease;
+    }
+
+    /* 篩選與雙日曆 */
+    .gran-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .gran-btn {
+      appearance: none; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border-subtle); background-color: var(--bg-elevated);
+      color: var(--text-secondary); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .gran-btn.is-active { background-color: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+
+    .calendar-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .cal-box {
+      background-color: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 10px;
+    }
+    .cal-label { font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+    .cal-label.is-a { color: var(--amber); }
+    .cal-label.is-b { color: var(--sky); }
+    .date-inputs { display: flex; align-items: center; gap: 6px; }
+    .date-input {
+      flex: 1; min-width: 0; background-color: var(--bg-surface); color: var(--text-primary);
+      border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 8px; font-size: 12px;
+    }
+
+    .kpi-tile {
+      background-color: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-secondary); font-weight: 700; }
+    .kpi-num { font-size: 20px; font-weight: 900; margin-top: 2px; }
+    .kpi-num.is-up { color: #6ee7b7; }
+    .kpi-num.is-down { color: #fca5a5; }
+    .kpi-num.is-amber { color: var(--amber); }
+
+    .chart-wrap {
+      width: 100%; background-color: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 12px; overflow-x: auto;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+    th { color: var(--text-secondary); font-size: 12px; font-weight: 800; }
+
+    .quad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .quad-box {
+      background-color: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 12px;
+    }
+    .quad-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+
+    .alert-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+      background-color: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.4);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 全頁 LINE LIFF 認證與 CEO/MANAGER 鎖定遮罩 -->
+  <section id="auth-gate" class="auth-gate" aria-live="polite">
+    <div class="auth-card">
+      <div class="pill-badge">ZKS-AIO OS｜戰情室</div>
+      <h1 class="dash-title" style="margin-top: 12px;">準烤生台式串烤</h1>
+      <p class="card-desc">執行長／店長分級營運戰情儀表板（ZKS_001）</p>
+      <div id="auth-spinner" class="spinner" aria-hidden="true"></div>
+      <p id="auth-status-text" class="card-desc">正在透過 LINE 驗證執行長／店長權限...</p>
+      <button id="auth-retry-btn" type="button" class="btn btn-primary" hidden>重新驗證</button>
+    </div>
+  </section>
+
+  <!-- 戰情室主畫面 -->
+  <div id="dash-shell" class="dash-shell" hidden>
+    <header class="dash-header">
+      <div>
+        <h1 class="dash-title">📊 準烤生台式串烤｜營運戰情室</h1>
+        <p class="dash-sub">三重創始店（ZKS_001）｜70/30 人機邊界即時監控</p>
+      </div>
+      <div class="header-actions">
+        <span id="role-badge" class="pill-badge">執行長視角</span>
+        <button id="toggle-view-btn" type="button" class="btn" hidden>切換店長作業視角</button>
+        <a class="btn" href="../index.html">返回員工終端</a>
+      </div>
+    </header>
+
+    <!-- CEO 專屬財務敏感區（店長視角強制隱藏） -->
+    <div id="ceo-finance-zone">
+      <!-- Prime Cost 熔斷燈號 + BEP 損益兩平進度條 -->
+      <section class="card">
+        <h2 class="card-title">Prime Cost 主要成本熔斷燈號與本月損益兩平（BEP）</h2>
+        <p class="card-desc">紅線鎖定：Prime Cost（食材成本率 + 人事成本率）≤ 65% 綠燈、65%~70% 黃燈、＞ 70% 紅燈熔斷。</p>
+        <div id="prime-banner" class="prime-banner is-green">
+          <div>
+            <div style="font-size: 12px; font-weight: 800;">Prime Cost 綜合成本率</div>
+            <div id="prime-value" class="prime-value">61.8%</div>
+            <div id="prime-breakdown" style="font-size: 12px; color: var(--text-secondary);">食材成本率 33.4% ＋ 人事成本率 28.4%</div>
+          </div>
+          <div id="prime-light-tag" class="pill-badge">🟢 綠燈健康（≤ 65%）</div>
+        </div>
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+            <span id="bep-label">本月損益兩平進度（固定成本攤提門檻）</span>
+            <span id="bep-pct-text" style="color: var(--amber);">74.5%</span>
+          </div>
+          <div class="progress-track">
+            <div id="bep-progress-fill" class="progress-fill" style="width: 74.5%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 多維度營收與雙日曆週期對比（區間 A vs 區間 B） -->
+      <section class="card">
+        <h2 class="card-title">多維度營收與雙日曆週期對比（區間 A vs. 區間 B）</h2>
+        <p class="card-desc">支援日／週／月／年／自選日期，自動計算差額、成長率並以疊加折線圖對齊比較。</p>
+
+        <div class="gran-bar" id="gran-bar">
+          <button type="button" class="gran-btn" data-gran="DAY">日</button>
+          <button type="button" class="gran-btn is-active" data-gran="WEEK">週</button>
+          <button type="button" class="gran-btn" data-gran="MONTH">月</button>
+          <button type="button" class="gran-btn" data-gran="YEAR">年</button>
+          <button type="button" class="gran-btn" data-gran="CUSTOM">自選日期</button>
+        </div>
+
+        <div class="calendar-row">
+          <div class="cal-box">
+            <div class="cal-label is-a">● 區間 A（本期實線）</div>
+            <div class="date-inputs">
+              <input id="range-a-start" class="date-input" type="date">
+              <span>~</span>
+              <input id="range-a-end" class="date-input" type="date">
+            </div>
+          </div>
+          <div class="cal-box">
+            <div class="cal-label is-b">--- 區間 B（對比虛線）</div>
+            <div class="date-inputs">
+              <input id="range-b-start" class="date-input" type="date">
+              <span>~</span>
+              <input id="range-b-end" class="date-input" type="date">
+            </div>
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button id="refresh-compare-btn" type="button" class="btn btn-primary" style="width: 100%;">🔄 載入雙週期對比</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-tile">
+            <div class="kpi-label">區間 A 總營收</div>
+            <div id="kpi-rev-a" class="kpi-num is-amber">NT$0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">區間 B 總營收</div>
+            <div id="kpi-rev-b" class="kpi-num">NT$0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">週期營收差額（Δ）</div>
+            <div id="kpi-rev-diff" class="kpi-num is-up">+NT$0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">週期成長率（%）</div>
+            <div id="kpi-rev-growth" class="kpi-num is-up">+0.0%</div>
+          </div>
+        </div>
+
+        <div id="overlay-chart-wrap" class="chart-wrap"></div>
+      </section>
+
+      <!-- 真實通道淨利 & SPLH 時段人效 -->
+      <div class="grid-2">
+        <section class="card">
+          <h2 class="card-title">真實通道淨利（扣平台抽成與包材）</h2>
+          <p class="card-desc">精準比較內用、外帶與外送通路真實獲利能力。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>通路</th><th>總營收</th><th>抽成＋包材</th><th>真實淨利</th></tr>
+              </thead>
+              <tbody id="channel-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">時段人效診斷（SPLH = 營收 ÷ 工時）</h2>
+          <p class="card-desc">快速辨識尖峰缺人與離峰冗員時段，優化班表配置。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>時段</th><th>營收</th><th>工時</th><th>SPLH</th></tr>
+              </thead>
+              <tbody id="splh-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 菜單工程四象限矩陣 -->
+      <section class="card">
+        <h2 class="card-title">菜單工程矩陣（Menu Engineering）</h2>
+        <p class="card-desc">結合 POS 銷量與 items_and_bom 動態最新單品毛利，自動產出四象限策略建議。</p>
+        <div id="menu-quad-grid" class="quad-grid"></div>
+      </section>
+    </div>
+
+    <!-- 作業面共用區（CEO 與 MANAGER 皆可見；店長視角隱藏上方財務敏感區） -->
+    <section class="card">
+      <h2 class="card-title">🚨 30% 熔斷待審清單與 AvT 隱形盤差追蹤</h2>
+      <p class="card-desc">集中檢視冰箱超溫、3% 盤損、5% 漲價、錢箱溢短、POS 作廢、AvT 差異與炸油／FIFO 效期預警。</p>
+      <div id="alerts-list-container"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var CONFIG = Object.freeze({
+        LIFF_ID: "2013000376-TMwUmcUz",
+        WEBHOOK_URL: "https://n8n-xhdx-production-e9a02172.up.railway.app/webhook/zks-staff-report",
+        STORE_CODE: "ZKS_001",
+        TIMEOUT_MS: 30000
+      });
+
+      var state = {
+        actualRole: "MANAGER",
+        viewAsManager: false,
+        granularity: "WEEK"
+      };
+
+      var dom = {
+        authGate: document.getElementById("auth-gate"),
+        authSpinner: document.getElementById("auth-spinner"),
+        authStatusText: document.getElementById("auth-status-text"),
+        authRetryBtn: document.getElementById("auth-retry-btn"),
+        dashShell: document.getElementById("dash-shell"),
+        roleBadge: document.getElementById("role-badge"),
+        toggleViewBtn: document.getElementById("toggle-view-btn"),
+        ceoFinanceZone: document.getElementById("ceo-finance-zone"),
+        primeBanner: document.getElementById("prime-banner"),
+        primeValue: document.getElementById("prime-value"),
+        primeBreakdown: document.getElementById("prime-breakdown"),
+        primeLightTag: document.getElementById("prime-light-tag"),
+        bepLabel: document.getElementById("bep-label"),
+        bepPctText: document.getElementById("bep-pct-text"),
+        bepProgressFill: document.getElementById("bep-progress-fill"),
+        granBar: document.getElementById("gran-bar"),
+        rangeAStart: document.getElementById("range-a-start"),
+        rangeAEnd: document.getElementById("range-a-end"),
+        rangeBStart: document.getElementById("range-b-start"),
+        rangeBEnd: document.getElementById("range-b-end"),
+        refreshCompareBtn: document.getElementById("refresh-compare-btn"),
+        kpiRevA: document.getElementById("kpi-rev-a"),
+        kpiRevB: document.getElementById("kpi-rev-b"),
+        kpiRevDiff: document.getElementById("kpi-rev-diff"),
+        kpiRevGrowth: document.getElementById("kpi-rev-growth"),
+        overlayChartWrap: document.getElementById("overlay-chart-wrap"),
+        channelTbody: document.getElementById("channel-tbody"),
+        splhTbody: document.getElementById("splh-tbody"),
+        menuQuadGrid: document.getElementById("menu-quad-grid"),
+        alertsListContainer: document.getElementById("alerts-list-container")
+      };
+
+      function clearNode(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function fmtCurrency(val) {
+        return "NT$" + Math.round(Number(val) || 0).toLocaleString("zh-TW");
+      }
+
+      function setLocked(msg, isErr) {
+        dom.dashShell.hidden = true;
+        dom.authGate.hidden = false;
+        dom.authSpinner.hidden = Boolean(isErr);
+        dom.authStatusText.textContent = msg;
+        dom.authRetryBtn.hidden = !isErr;
+      }
+
+      function applyRoleView() {
+        var showFinance = state.actualRole === "CEO" && !state.viewAsManager;
+        dom.ceoFinanceZone.hidden = !showFinance;
+        dom.roleBadge.textContent = showFinance ? "執行長完整視角（CEO）" : "店長作業視角（隱藏財報與薪資）";
+        dom.toggleViewBtn.hidden = state.actualRole !== "CEO";
+        dom.toggleViewBtn.textContent = state.viewAsManager ? "返回執行長完整視角" : "切換店長作業視角";
+      }
+
+      /* 原生安全 SVG 雙週期疊加折線圖（零外部 CDN、零 innerHTML） */
+      function renderOverlaySvgChart(seriesA, seriesB) {
+        clearNode(dom.overlayChartWrap);
+        var NS = "http://www.w3.org/2000/svg";
+        var W = 680, H = 220, padL = 56, padR = 20, padT = 20, padB = 34;
+        var svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+        svg.setAttribute("width", "100%");
+        svg.setAttribute("height", String(H));
+
+        var allVals = seriesA.concat(seriesB);
+        var maxV = Math.max.apply(null, allVals.concat([1000]));
+        var count = Math.max(seriesA.length, seriesB.length, 2);
+
+        function xPos(i) { return padL + (i / (count - 1)) * (W - padL - padR); }
+        function yPos(v) { return padT + (1 - (v / maxV)) * (H - padT - padB); }
+
+        for (var g = 0; g <= 4; g++) {
+          var gy = padT + (g / 4) * (H - padT - padB);
+          var gridLine = document.createElementNS(NS, "line");
+          gridLine.setAttribute("x1", String(padL));
+          gridLine.setAttribute("x2", String(W - padR));
+          gridLine.setAttribute("y1", String(gy));
+          gridLine.setAttribute("y2", String(gy));
+          gridLine.setAttribute("stroke", "#2e3540");
+          gridLine.setAttribute("stroke-width", "1");
+          svg.appendChild(gridLine);
+        }
+
+        function addPolyline(arr, color, dashed) {
+          var pts = arr.map(function (v, idx) { return xPos(idx).toFixed(1) + "," + yPos(v).toFixed(1); }).join(" ");
+          var pl = document.createElementNS(NS, "polyline");
+          pl.setAttribute("fill", "none");
+          pl.setAttribute("stroke", color);
+          pl.setAttribute("stroke-width", "3");
+          if (dashed) pl.setAttribute("stroke-dasharray", "6 4");
+          pl.setAttribute("points", pts);
+          svg.appendChild(pl);
+        }
+
+        addPolyline(seriesB, "#38bdf8", true);
+        addPolyline(seriesA, "#f59e0b", false);
+
+        for (var i = 0; i < count; i++) {
+          var lbl = document.createElementNS(NS, "text");
+          lbl.setAttribute("x", String(xPos(i)));
+          lbl.setAttribute("y", String(H - 10));
+          lbl.setAttribute("fill", "#9ca3af");
+          lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.textContent = "D" + (i + 1);
+          svg.appendChild(lbl);
+        }
+
+        dom.overlayChartWrap.appendChild(svg);
+      }
+
+      function renderDashboardData(data) {
+        if (state.actualRole === "CEO") {
+        var prime = (data && data.prime) || { food_pct: 33.4, labor_pct: 28.4, total_pct: 61.8, light: "GREEN", bep_pct: 74.5, bep_target: 300000, mtd_rev: 223500 };
+        dom.primeValue.textContent = prime.total_pct + "%";
+        dom.primeBreakdown.textContent = "食材成本率 " + prime.food_pct + "% ＋ 人事成本率 " + prime.labor_pct + "%";
+        dom.primeBanner.className = "prime-banner " + (prime.light === "RED" ? "is-red" : (prime.light === "YELLOW" ? "is-yellow" : "is-green"));
+        dom.primeLightTag.textContent = prime.light === "RED" ? "🔴 紅燈熔斷（＞ 70%）" : (prime.light === "YELLOW" ? "🟡 黃燈警戒（65%~70%）" : "🟢 綠燈健康（≤ 65%）");
+        dom.bepLabel.textContent = "本月損益兩平進度（" + fmtCurrency(prime.mtd_rev) + " / 目標 " + fmtCurrency(prime.bep_target) + "）";
+        dom.bepPctText.textContent = prime.bep_pct + "%";
+        dom.bepProgressFill.style.width = Math.min(100, Math.max(0, Number(prime.bep_pct) || 0)) + "%";
+
+        var cmp = (data && data.compare) || {
+          series_a: [24800, 26500, 25100, 29400, 38200, 42600, 36900],
+          series_b: [22100, 23900, 24000, 27800, 34900, 39500, 34200]
+        };
+        var sumA = cmp.series_a.reduce(function (a, b) { return a + b; }, 0);
+        var sumB = cmp.series_b.reduce(function (a, b) { return a + b; }, 0);
+        var diff = sumA - sumB;
+        var growth = sumB > 0 ? ((diff / sumB) * 100).toFixed(1) : "0.0";
+        dom.kpiRevA.textContent = fmtCurrency(sumA);
+        dom.kpiRevB.textContent = fmtCurrency(sumB);
+        dom.kpiRevDiff.textContent = (diff >= 0 ? "+" : "") + fmtCurrency(diff);
+        dom.kpiRevDiff.className = "kpi-num " + (diff >= 0 ? "is-up" : "is-down");
+        dom.kpiRevGrowth.textContent = (Number(growth) >= 0 ? "+" : "") + growth + "%";
+        dom.kpiRevGrowth.className = "kpi-num " + (Number(growth) >= 0 ? "is-up" : "is-down");
+        renderOverlaySvgChart(cmp.series_a, cmp.series_b);
+
+        var channels = (data && data.channels) || [
+          { name: "內用（DINE_IN）", gross: 118000, cost: 1200, net: 116800 },
+          { name: "外帶（TAKEOUT）", gross: 64500, cost: 3800, net: 60700 },
+          { name: "外送平台（DELIVERY）", gross: 41000, cost: 13900, net: 27100 }
+        ];
+        clearNode(dom.channelTbody);
+        channels.forEach(function (ch) {
+          var tr = document.createElement("tr");
+          [ch.name, fmtCurrency(ch.gross), fmtCurrency(ch.cost), fmtCurrency(ch.net)].forEach(function (val) {
+            var td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          dom.channelTbody.appendChild(tr);
+        });
+
+        var splhRows = (data && data.splh) || [
+          { slot: "17:00 - 19:00", rev: 18500, hrs: 8, val: 2313 },
+          { slot: "19:00 - 21:00", rev: 34200, hrs: 10, val: 3420 },
+          { slot: "21:00 - 23:00", rev: 28900, hrs: 10, val: 2890 },
+          { slot: "23:00 - 01:00", rev: 14100, hrs: 8, val: 1763 }
+        ];
+        clearNode(dom.splhTbody);
+        splhRows.forEach(function (r) {
+          var tr = document.createElement("tr");
+          [r.slot, fmtCurrency(r.rev), r.hrs + " 小時", fmtCurrency(r.val)].forEach(function (val) {
+            var td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          dom.splhTbody.appendChild(tr);
+        });
+
+        var quads = (data && data.menu_quads) || [
+          { title: "⭐ 明星（高銷量＋高毛利）", items: "深海魷魚、梅花豬肉串、嫩烤雞腿串" },
+          { title: "🐄 金牛（高銷量＋低毛利）", items: "手工甜不辣、台式豬血糕、五香豆干串" },
+          { title: "🧩 潛力（低銷量＋高毛利）", items: "原味牛肉串、杏鮑菇串" },
+          { title: "⚠️ 檢討（低銷量＋低毛利）", items: "待檢視季節配菜與高耗損副料" }
+        ];
+        clearNode(dom.menuQuadGrid);
+        quads.forEach(function (q) {
+          var box = document.createElement("div");
+          box.className = "quad-box";
+          var t = document.createElement("div");
+          t.className = "quad-title";
+          t.textContent = q.title;
+          var p = document.createElement("div");
+          p.className = "card-desc";
+          p.style.margin = "0";
+          p.textContent = q.items;
+          box.appendChild(t);
+          box.appendChild(p);
+          dom.menuQuadGrid.appendChild(box);
+        });
+        }
+
+        var alerts = (data && data.alerts) || [
+          { tag: "AvT 隱形盤差", text: "深海魷魚本週理論 vs. 實盤差異 -3 份（建議覆核備置分切標準）" },
+          { tag: "炸油壽命提醒", text: "主油鍋炸油已使用 3/3 天，今日打烊請執行換油並登錄" }
+        ];
+        clearNode(dom.alertsListContainer);
+        alerts.forEach(function (a) {
+          var row = document.createElement("div");
+          row.className = "alert-item";
+          var left = document.createElement("span");
+          left.textContent = "【" + a.tag + "】" + a.text;
+          row.appendChild(left);
+          dom.alertsListContainer.appendChild(row);
+        });
+      }
+
+      async function queryDashboard() {
+        var idToken = (typeof liff !== "undefined") ? liff.getIDToken() : "";
+        if (!idToken) throw new Error("TOKEN_MISSING");
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, CONFIG.TIMEOUT_MS);
+        try {
+          var res = await fetch(CONFIG.WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id_token: idToken,
+              store_code: CONFIG.STORE_CODE,
+              cycle_type: "DASHBOARD_QUERY",
+              submitted_at: new Date().toISOString(),
+              payload: {
+                granularity: state.granularity,
+                range_a: { start: dom.rangeAStart.value, end: dom.rangeAEnd.value },
+                range_b: { start: dom.rangeBStart.value, end: dom.rangeBEnd.value }
+              }
+            }),
+            signal: controller.signal
+          });
+          var data = null;
+          try { data = await res.json(); } catch (e) { data = null; }
+          return { ok: res.ok, status: res.status, data: data };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function bootDashboard() {
+        setLocked("正在透過 LINE 驗證執行長／店長權限...", false);
+        if (typeof liff === "undefined") {
+          setLocked("無法載入 LINE 驗證服務，請確認網路後點擊「重新驗證」。", true);
+          return;
+        }
+        try {
+          await liff.init({ liffId: CONFIG.LIFF_ID });
+          if (!liff.isLoggedIn()) {
+            setLocked("正在導向 LINE 登入頁面...", false);
+            liff.login();
+            return;
+          }
+          var res = await queryDashboard();
+          if (!res.ok || res.status === 401 || res.status === 403 || !res.data || res.data.authorized !== true) {
+            setLocked("無戰情室存取權限：僅限執行長（CEO）與店長（MANAGER）開啟本頁。", true);
+            return;
+          }
+          var role = String(res.data.role || "MANAGER").toUpperCase();
+          if (role !== "CEO" && role !== "MANAGER") {
+            setLocked("您的角色無權限存取戰情室。", true);
+            return;
+          }
+          state.actualRole = role;
+          state.viewAsManager = false;
+          applyRoleView();
+          renderDashboardData(res.data);
+          dom.authGate.hidden = true;
+          dom.dashShell.hidden = false;
+        } catch (err) {
+          setLocked("戰情室驗證連線失敗或逾時，請點擊「重新驗證」。", true);
+        }
+      }
+
+      /* 初始化預設雙日曆（本週 vs 上週） */
+      function initDefaultDates() {
+        var now = new Date();
+        function fmt(d) { return d.toISOString().slice(0, 10); }
+        var aEnd = new Date(now);
+        var aStart = new Date(now); aStart.setDate(aStart.getDate() - 6);
+        var bEnd = new Date(aStart); bEnd.setDate(bEnd.getDate() - 1);
+        var bStart = new Date(bEnd); bStart.setDate(bStart.getDate() - 6);
+        dom.rangeAStart.value = fmt(aStart);
+        dom.rangeAEnd.value = fmt(aEnd);
+        dom.rangeBStart.value = fmt(bStart);
+        dom.rangeBEnd.value = fmt(bEnd);
+      }
+
+      dom.authRetryBtn.addEventListener("click", bootDashboard);
+      dom.toggleViewBtn.addEventListener("click", function () {
+        if (state.actualRole !== "CEO") return;
+        state.viewAsManager = !state.viewAsManager;
+        applyRoleView();
+      });
+
+      Array.prototype.forEach.call(dom.granBar.querySelectorAll(".gran-btn"), function (btn) {
+        btn.addEventListener("click", function () {
+          state.granularity = btn.getAttribute("data-gran") || "WEEK";
+          Array.prototype.forEach.call(dom.granBar.querySelectorAll(".gran-btn"), function (b) {
+            b.className = "gran-btn" + (b === btn ? " is-active" : "");
+          });
+        });
+      });
+
+      dom.refreshCompareBtn.addEventListener("click", async function () {
+        dom.refreshCompareBtn.disabled = true;
+        dom.refreshCompareBtn.textContent = "載入中...";
+        try {
+          var res = await queryDashboard();
+          if (res.status === 401 || res.status === 403) {
+            setLocked("憑證已過期或權限變更，請重新驗證。", true);
+            return;
+          }
+          if (res.ok && res.data) {
+            renderDashboardData(res.data);
+          }
+        } finally {
+          dom.refreshCompareBtn.disabled = false;
+          dom.refreshCompareBtn.textContent = "🔄 載入雙週期對比";
+        }
+      });
+
+      initDefaultDates();
+      bootDashboard();
+    })();
+  </script>
+</body>
+</html>
