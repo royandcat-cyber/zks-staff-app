@@ -604,9 +604,12 @@
         <div class="subtab-bar" role="tablist">
           <button id="subtab-prep-btn" type="button" class="subtab-btn is-active" data-subtab="prep">🔪 備置轉換</button>
           <button id="subtab-blind-btn" type="button" class="subtab-btn" data-subtab="blind">🎯 隨機5樣盲盤</button>
+          <button id="subtab-po-btn" type="button" class="subtab-btn" data-subtab="po">🛒 廠商叫貨</button>
           <button id="subtab-tasks-btn" type="button" class="subtab-btn" data-subtab="tasks">✅ 固定任務</button>
           <button id="subtab-cash-btn" type="button" class="subtab-btn" data-subtab="cash">💰 錢箱／POS日結</button>
           <button id="subtab-equip-btn" type="button" class="subtab-btn" data-subtab="equip">🛢️ 設備與炸油</button>
+          <button id="subtab-logbook-btn" type="button" class="subtab-btn" data-subtab="logbook">📝 交班日誌</button>
+          <button id="subtab-history-btn" type="button" class="subtab-btn" data-subtab="history">🕒 我的紀錄</button>
         </div>
 
         <!-- 子頁 A：備置轉換 -->
@@ -780,6 +783,153 @@
             <button id="equip-submit-btn" type="button" class="btn btn-primary">送出設備與炸油紀錄</button>
           </div>
         </div>
+
+        <!-- 子頁 F：廠商建檔、品項成本主檔與分廠商叫貨文案 -->
+        <div id="subpanel-po" hidden>
+          <div class="card">
+            <h2 class="section-title">🛒 分廠商叫貨與一鍵複製 LINE 文案</h2>
+            <p class="section-desc">讀取核准後之廠商與品項主檔，依「安全水位 - 現場庫存 - 已下單量」自動試算建議叫貨量，送出後依廠商自動拆單並產生可直接貼進廠商 LINE 群組的叫貨文案。</p>
+            <div class="grid-2" style="margin-bottom: 10px;">
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="po-delivery-date">預計到貨日</label>
+                <input id="po-delivery-date" class="input-control" type="date">
+              </div>
+              <div class="field-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+                <button id="po-fetch-btn" type="button" class="btn btn-outline-amber">🔄 載入建議叫貨清單</button>
+              </div>
+            </div>
+            <div id="po-suggest-list"></div>
+            <button id="po-create-btn" type="button" class="btn btn-primary" hidden>📦 產生分廠商叫貨單與文案</button>
+            <div id="po-groups-result" style="margin-top: 12px;"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🏢 新增廠商主檔（送執行長審核）</h2>
+            <p class="section-desc">非執行長送出後將進入「執行長戰情審核中心」待核准，核准後立即啟用。</p>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="sup-name">廠商名稱（必填）</label>
+                <input id="sup-name" class="input-control" type="text" placeholder="例如：三重海鮮批發">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sup-contact">聯絡人／電話</label>
+                <input id="sup-contact" class="input-control" type="text" placeholder="例如：王先生">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="sup-line-hint">LINE 群組名稱提示</label>
+                <input id="sup-line-hint" class="input-control" type="text" placeholder="例如：準烤生×海鮮叫貨群">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sup-terms">付款條件</label>
+                <select id="sup-terms" class="select-control">
+                  <option value="MONTHLY">月結</option>
+                  <option value="CASH">貨到現金</option>
+                  <option value="TRANSFER">匯款轉帳</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="sup-delivery-days">固定配送日（選填）</label>
+              <input id="sup-delivery-days" class="input-control" type="text" placeholder="例如：每週一、三、五">
+            </div>
+            <button id="sup-submit-btn" type="button" class="btn btn-outline-amber">送出廠商主檔申請</button>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🥩 新增品項與單位價格（送執行長審核）</h2>
+            <p class="section-desc">建立品項規格、對應廠商、單位與單價；非執行長送出後將由執行長審核生效。</p>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="item-name-inp">品項名稱（必填）</label>
+                <input id="item-name-inp" class="input-control" type="text" placeholder="例如：深海魷魚（生鮮原料）">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="item-supplier-inp">對應廠商名稱</label>
+                <input id="item-supplier-inp" class="input-control" type="text" placeholder="例如：三重海鮮批發">
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-stock-type">庫存類別</label>
+                <select id="item-stock-type" class="select-control">
+                  <option value="RAW">原料</option>
+                  <option value="SEMI">半成品</option>
+                  <option value="CONSUMABLE">包材耗材</option>
+                </select>
+              </div>
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-unit-inp">單位</label>
+                <input id="item-unit-inp" class="input-control" type="text" placeholder="公斤／箱／包" value="公斤">
+              </div>
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-cost-inp">單價（NT$）</label>
+                <input id="item-cost-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+              </div>
+            </div>
+            <div class="field-group" style="margin-top: 10px;">
+              <label class="field-label" for="item-safety-inp">安全水位庫存量</label>
+              <input id="item-safety-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" value="10">
+            </div>
+            <button id="item-submit-btn" type="button" class="btn btn-outline-amber">送出品項與價格申請</button>
+          </div>
+        </div>
+
+        <!-- 子頁 G：店長交班日誌 -->
+        <div id="subpanel-logbook" hidden>
+          <div class="card">
+            <h2 class="section-title">📝 店長與現場交班日誌</h2>
+            <p class="section-desc">記錄開店／打烊交接事項、客訴或設備異常；系統亦會於每日 14:30 結合三重降雨預報推播開店前簡報。</p>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="logbook-slot">交班時段</label>
+                <select id="logbook-slot" class="select-control">
+                  <option value="OPEN">開店班交接</option>
+                  <option value="CLOSE">打烊班交接</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="logbook-priority">重要程度</label>
+                <select id="logbook-priority" class="select-control">
+                  <option value="NORMAL">一般事項</option>
+                  <option value="URGENT">🔴 緊急必看</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="logbook-content">交接內容</label>
+              <textarea id="logbook-content" class="textarea-control" placeholder="例如：深海魷魚明早補貨 10 公斤、油鍋濾網需更換"></textarea>
+            </div>
+            <button id="logbook-submit-btn" type="button" class="btn btn-primary">送出交班日誌</button>
+          </div>
+          <div class="card">
+            <div class="item-head">
+              <div class="item-name">最近交班紀錄</div>
+              <button id="logbook-fetch-btn" type="button" class="subtab-btn">🔄 重新整理</button>
+            </div>
+            <div id="logbook-list-container"></div>
+          </div>
+        </div>
+
+        <!-- 子頁 H：個人近 7 天上傳紀錄與離線暫存佇列 -->
+        <div id="subpanel-history" hidden>
+          <div class="card">
+            <h2 class="section-title">📶 離線暫存佇列（無訊號防漏單）</h2>
+            <p class="section-desc">冷凍庫或網路不穩時失敗的回報會自動暫存於此（不含任何登入憑證），恢復訊號後可一鍵補送。</p>
+            <div id="offline-drafts-container"></div>
+          </div>
+          <div class="card">
+            <div class="item-head">
+              <div>
+                <div class="item-name">🕒 我的近 7 天上傳紀錄（可除錯修改／作廢）</div>
+                <div class="item-sub">僅限修改或作廢本人上傳且尚未核銷鎖定之資料，每次異動皆寫入不可篡改稽核紀錄。</div>
+              </div>
+            </div>
+            <button id="history-fetch-btn" type="button" class="btn btn-outline-amber" style="margin-bottom: 12px;">🔄 載入我的近 7 天紀錄</button>
+            <div id="history-list-container"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 分頁 4：💸 轉帳（會計／店長／CEO 專屬） -->
@@ -851,7 +1001,7 @@
           <div class="status-banner is-info">
             Prime Cost 紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差將於 Phase 4 完整串接戰情儀表板。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=422" hidden>前往執行長戰情審核中心</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=430" hidden>前往執行長戰情審核中心</a>
         </div>
       </section>
     </main>
@@ -948,8 +1098,21 @@
           };
         }),
         blindBatchId: "",
-        blindItems: []
+        blindItems: [],
+        poSuggestItems: []
       };
+
+      var OFFLINE_DRAFT_KEY = "zks_offline_drafts_v43";
+      var OFFLINE_ELIGIBLE = Object.freeze({
+        DAILY: "冰箱溫控紀錄",
+        PREP_CONVERT: "備置轉換",
+        BLIND_AUDIT_SUBMIT: "隨機5樣盲盤",
+        TASK_CHECKLIST_SUBMIT: "每日固定任務",
+        CASH_DRAWER_SUBMIT: "交班錢箱核對",
+        POS_DAILY_CLOSE: "POS 通路日結",
+        EQUIPMENT_OIL_LOG: "設備與炸油紀錄",
+        SHIFT_LOGBOOK_SUBMIT: "交班日誌"
+      });
 
       var toastTimer = null;
 
@@ -995,14 +1158,47 @@
         dailySubmitBtn: document.getElementById("daily-submit-btn"),
         subtabPrepBtn: document.getElementById("subtab-prep-btn"),
         subtabBlindBtn: document.getElementById("subtab-blind-btn"),
+        subtabPoBtn: document.getElementById("subtab-po-btn"),
         subtabTasksBtn: document.getElementById("subtab-tasks-btn"),
         subtabCashBtn: document.getElementById("subtab-cash-btn"),
         subtabEquipBtn: document.getElementById("subtab-equip-btn"),
+        subtabLogbookBtn: document.getElementById("subtab-logbook-btn"),
+        subtabHistoryBtn: document.getElementById("subtab-history-btn"),
         subpanelPrep: document.getElementById("subpanel-prep"),
         subpanelBlind: document.getElementById("subpanel-blind"),
+        subpanelPo: document.getElementById("subpanel-po"),
         subpanelTasks: document.getElementById("subpanel-tasks"),
         subpanelCash: document.getElementById("subpanel-cash"),
         subpanelEquip: document.getElementById("subpanel-equip"),
+        subpanelLogbook: document.getElementById("subpanel-logbook"),
+        subpanelHistory: document.getElementById("subpanel-history"),
+        poDeliveryDate: document.getElementById("po-delivery-date"),
+        poFetchBtn: document.getElementById("po-fetch-btn"),
+        poSuggestList: document.getElementById("po-suggest-list"),
+        poCreateBtn: document.getElementById("po-create-btn"),
+        poGroupsResult: document.getElementById("po-groups-result"),
+        supName: document.getElementById("sup-name"),
+        supContact: document.getElementById("sup-contact"),
+        supLineHint: document.getElementById("sup-line-hint"),
+        supTerms: document.getElementById("sup-terms"),
+        supDeliveryDays: document.getElementById("sup-delivery-days"),
+        supSubmitBtn: document.getElementById("sup-submit-btn"),
+        itemNameInp: document.getElementById("item-name-inp"),
+        itemSupplierInp: document.getElementById("item-supplier-inp"),
+        itemStockType: document.getElementById("item-stock-type"),
+        itemUnitInp: document.getElementById("item-unit-inp"),
+        itemCostInp: document.getElementById("item-cost-inp"),
+        itemSafetyInp: document.getElementById("item-safety-inp"),
+        itemSubmitBtn: document.getElementById("item-submit-btn"),
+        logbookSlot: document.getElementById("logbook-slot"),
+        logbookPriority: document.getElementById("logbook-priority"),
+        logbookContent: document.getElementById("logbook-content"),
+        logbookSubmitBtn: document.getElementById("logbook-submit-btn"),
+        logbookFetchBtn: document.getElementById("logbook-fetch-btn"),
+        logbookListContainer: document.getElementById("logbook-list-container"),
+        offlineDraftsContainer: document.getElementById("offline-drafts-container"),
+        historyFetchBtn: document.getElementById("history-fetch-btn"),
+        historyListContainer: document.getElementById("history-list-container"),
         voiceStartBtn: document.getElementById("voice-start-btn"),
         voiceParseBtn: document.getElementById("voice-parse-btn"),
         voiceTranscript: document.getElementById("voice-transcript"),
@@ -1212,14 +1408,18 @@
         var map = {
           prep: { btn: dom.subtabPrepBtn, panel: dom.subpanelPrep },
           blind: { btn: dom.subtabBlindBtn, panel: dom.subpanelBlind },
+          po: { btn: dom.subtabPoBtn, panel: dom.subpanelPo },
           tasks: { btn: dom.subtabTasksBtn, panel: dom.subpanelTasks },
           cash: { btn: dom.subtabCashBtn, panel: dom.subpanelCash },
-          equip: { btn: dom.subtabEquipBtn, panel: dom.subpanelEquip }
+          equip: { btn: dom.subtabEquipBtn, panel: dom.subpanelEquip },
+          logbook: { btn: dom.subtabLogbookBtn, panel: dom.subpanelLogbook },
+          history: { btn: dom.subtabHistoryBtn, panel: dom.subpanelHistory }
         };
         Object.keys(map).forEach(function (k) {
           map[k].btn.className = "subtab-btn" + (k === subKey ? " is-active" : "");
           map[k].panel.hidden = k !== subKey;
         });
+        if (subKey === "history") renderOfflineDrafts();
       }
 
       function unlockApp(authData) {
@@ -1536,6 +1736,105 @@
         }
       }
 
+      /* 離線暫存佇列（嚴禁儲存 id_token 或任何機密） */
+      function loadOfflineDrafts() {
+        try {
+          var raw = localStorage.getItem(OFFLINE_DRAFT_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveOfflineDrafts(arr) {
+        try {
+          localStorage.setItem(OFFLINE_DRAFT_KEY, JSON.stringify(arr.slice(0, 20)));
+        } catch (e) {
+          /* 忽略瀏覽器儲存上限錯誤 */
+        }
+      }
+
+      function enqueueOfflineDraft(cycleType, payloadObj) {
+        if (!OFFLINE_ELIGIBLE[cycleType]) return false;
+        var safePayload = {};
+        Object.keys(payloadObj || {}).forEach(function (k) {
+          if (k !== "id_token" && k !== "image_base64") safePayload[k] = payloadObj[k];
+        });
+        var arr = loadOfflineDrafts();
+        arr.unshift({
+          id: "DRAFT-" + Date.now(),
+          cycle_type: cycleType,
+          label: OFFLINE_ELIGIBLE[cycleType],
+          payload: safePayload,
+          saved_at: new Date().toLocaleString("zh-TW")
+        });
+        saveOfflineDrafts(arr);
+        renderOfflineDrafts();
+        return true;
+      }
+
+      function renderOfflineDrafts() {
+        while (dom.offlineDraftsContainer.firstChild) {
+          dom.offlineDraftsContainer.removeChild(dom.offlineDraftsContainer.firstChild);
+        }
+        var drafts = loadOfflineDrafts();
+        if (!drafts.length) {
+          var empty = document.createElement("div");
+          empty.className = "status-banner is-ok";
+          empty.style.marginBottom = "0";
+          empty.textContent = "✅ 目前無待補送之離線草稿。";
+          dom.offlineDraftsContainer.appendChild(empty);
+          return;
+        }
+        drafts.forEach(function (d) {
+          var card = document.createElement("div");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var info = document.createElement("div");
+          var nm = document.createElement("div");
+          nm.className = "item-name";
+          nm.textContent = "⏳ " + (d.label || d.cycle_type);
+          var sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = "暫存時間：" + (d.saved_at || "");
+          info.appendChild(nm);
+          info.appendChild(sub);
+          head.appendChild(info);
+          card.appendChild(head);
+
+          var row = document.createElement("div");
+          row.className = "grid-2";
+          var retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "btn btn-outline-amber";
+          retryBtn.textContent = "🔄 立即補送";
+          retryBtn.addEventListener("click", function () {
+            submitWithGuard(retryBtn, "🔄 立即補送", d.cycle_type, d.payload, function () {
+              var next = loadOfflineDrafts().filter(function (x) { return x.id !== d.id; });
+              saveOfflineDrafts(next);
+              renderOfflineDrafts();
+              showToast("✅ 離線草稿已成功補送入庫！", "success");
+            });
+          });
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-secondary";
+          delBtn.textContent = "移除草稿";
+          delBtn.addEventListener("click", function () {
+            var next = loadOfflineDrafts().filter(function (x) { return x.id !== d.id; });
+            saveOfflineDrafts(next);
+            renderOfflineDrafts();
+            showToast("已移除該筆離線草稿。", "");
+          });
+          row.appendChild(retryBtn);
+          row.appendChild(delBtn);
+          card.appendChild(row);
+          dom.offlineDraftsContainer.appendChild(card);
+        });
+      }
+
       async function submitWithGuard(btnEl, idleLabel, cycleType, payloadObj, onSuccess) {
         if (!state.authorized || state.isSubmitting) return;
         state.isSubmitting = true;
@@ -1553,7 +1852,11 @@
           }
           onSuccess(res.data);
         } catch (err) {
-          showToast((err && err.name === "AbortError") ? "連線逾時（超過 30 秒），請確認網路後重試。" : "連線異常，請稍後再試。", "error");
+          if (enqueueOfflineDraft(cycleType, payloadObj)) {
+            showToast("📶 網路不穩，已自動暫存至「🕒 我的紀錄」離線佇列，恢復訊號後可一鍵補送！", "error");
+          } else {
+            showToast((err && err.name === "AbortError") ? "連線逾時（超過 30 秒），請確認網路後重試。" : "連線異常，請稍後再試。", "error");
+          }
         } finally {
           state.isSubmitting = false;
           btnEl.disabled = false;
@@ -1584,9 +1887,312 @@
       });
       dom.subtabPrepBtn.addEventListener("click", function () { switchSubtab("prep"); });
       dom.subtabBlindBtn.addEventListener("click", function () { switchSubtab("blind"); });
+      dom.subtabPoBtn.addEventListener("click", function () { switchSubtab("po"); });
       dom.subtabTasksBtn.addEventListener("click", function () { switchSubtab("tasks"); });
       dom.subtabCashBtn.addEventListener("click", function () { switchSubtab("cash"); });
       dom.subtabEquipBtn.addEventListener("click", function () { switchSubtab("equip"); });
+      dom.subtabLogbookBtn.addEventListener("click", function () { switchSubtab("logbook"); });
+      dom.subtabHistoryBtn.addEventListener("click", function () { switchSubtab("history"); });
+
+      /* 分廠商叫貨、主檔新增、交班日誌與個人紀錄事件 */
+      function renderPoSuggestList() {
+        while (dom.poSuggestList.firstChild) dom.poSuggestList.removeChild(dom.poSuggestList.firstChild);
+        if (!state.poSuggestItems.length) {
+          dom.poCreateBtn.hidden = true;
+          var empty = document.createElement("div");
+          empty.className = "status-banner";
+          empty.textContent = "尚無品項資料，請先於下方新增廠商與品項主檔。";
+          dom.poSuggestList.appendChild(empty);
+          return;
+        }
+        dom.poCreateBtn.hidden = false;
+        state.poSuggestItems.forEach(function (it) {
+          var card = document.createElement("article");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var left = document.createElement("div");
+          var nm = document.createElement("div");
+          nm.className = "item-name";
+          nm.textContent = it.item_name;
+          var sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = "廠商：" + it.supplier_name + "｜單價 NT$" + it.unit_cost + "/" + it.unit + "｜安全水位 " + it.safety_stock_qty;
+          left.appendChild(nm);
+          left.appendChild(sub);
+          var badge = document.createElement("span");
+          badge.className = "type-badge " + (it.master_approval_status === "PENDING" ? "is-semi" : "is-raw");
+          badge.textContent = it.master_approval_status === "PENDING" ? "待執行長核准" : ("建議 " + it.suggested_order_qty + " " + it.unit);
+          head.appendChild(left);
+          head.appendChild(badge);
+          card.appendChild(head);
+          card.appendChild(createMiniNumberField("本次叫貨數量（" + it.unit + "）", "0.1", it.order_qty, "0", function (v) {
+            it.order_qty = Math.max(0, Number(v) || 0);
+          }));
+          dom.poSuggestList.appendChild(card);
+        });
+      }
+
+      function renderPoGroupsResult(groups) {
+        while (dom.poGroupsResult.firstChild) dom.poGroupsResult.removeChild(dom.poGroupsResult.firstChild);
+        if (!Array.isArray(groups) || !groups.length) return;
+        groups.forEach(function (g) {
+          var card = document.createElement("div");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var title = document.createElement("div");
+          title.className = "item-name";
+          title.textContent = "🏢 " + g.supplier_name + "（" + g.po_number + "）";
+          var badge = document.createElement("span");
+          badge.className = "type-badge " + (g.needs_ceo_approval ? "is-semi" : "is-raw");
+          badge.textContent = g.needs_ceo_approval ? "逾2萬待執行長審核" : ("預估 NT$" + Math.round(Number(g.ordered_total) || 0));
+          head.appendChild(title);
+          head.appendChild(badge);
+          card.appendChild(head);
+
+          var pre = document.createElement("textarea");
+          pre.className = "textarea-control";
+          pre.readOnly = true;
+          pre.rows = 7;
+          pre.value = g.copy_text || "";
+          card.appendChild(pre);
+
+          var copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn btn-outline-amber";
+          copyBtn.style.marginTop = "8px";
+          copyBtn.textContent = "📋 複製給「" + g.supplier_name + "」叫貨文案";
+          copyBtn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(g.copy_text || "").then(function () {
+                showToast("✅ 已複製「" + g.supplier_name + "」叫貨文案，可直接貼到廠商 LINE 群組！", "success");
+              }).catch(function () {
+                pre.select();
+                showToast("請長按上方文字框手動複製。", "");
+              });
+            } else {
+              pre.select();
+              showToast("請長按上方文字框手動複製。", "");
+            }
+          });
+          card.appendChild(copyBtn);
+          dom.poGroupsResult.appendChild(card);
+        });
+      }
+
+      dom.poFetchBtn.addEventListener("click", function () {
+        submitWithGuard(dom.poFetchBtn, "🔄 載入建議叫貨清單", "PO_SUGGEST_FETCH", {}, function (data) {
+          var items = (data && Array.isArray(data.items)) ? data.items : [];
+          state.poSuggestItems = items.map(function (r) {
+            return {
+              item_id: r.item_id,
+              item_name: r.item_name,
+              supplier_name: r.supplier_name || "未分類廠商",
+              unit: r.unit || "份",
+              unit_cost: Number(r.unit_cost) || 0,
+              safety_stock_qty: Number(r.safety_stock_qty) || 0,
+              suggested_order_qty: Number(r.suggested_order_qty) || 0,
+              order_qty: Number(r.suggested_order_qty) || 0,
+              master_approval_status: r.master_approval_status || "APPROVED"
+            };
+          });
+          renderPoSuggestList();
+          showToast("✅ 已載入 " + state.poSuggestItems.length + " 項品項建議叫貨清單！", "success");
+        });
+      });
+
+      dom.poCreateBtn.addEventListener("click", function () {
+        var chosen = state.poSuggestItems.filter(function (x) { return Number(x.order_qty) > 0; });
+        if (!chosen.length) { showToast("請至少填寫一項叫貨數量。", "error"); return; }
+        submitWithGuard(dom.poCreateBtn, "📦 產生分廠商叫貨單與文案", "PO_CREATE_GROUPED", {
+          delivery_date: dom.poDeliveryDate.value || getTaipeiDateString(),
+          items: chosen
+        }, function (data) {
+          var groups = (data && Array.isArray(data.po_groups)) ? data.po_groups : [];
+          renderPoGroupsResult(groups);
+          showToast("✅ 已依廠商拆分產生 " + groups.length + " 張叫貨單與 LINE 文案！", "success");
+        });
+      });
+
+      dom.supSubmitBtn.addEventListener("click", function () {
+        var name = dom.supName.value.trim();
+        if (!name) { showToast("請輸入廠商名稱。", "error"); return; }
+        submitWithGuard(dom.supSubmitBtn, "送出廠商主檔申請", "SUPPLIER_UPSERT", {
+          supplier_name: name,
+          contact_name: dom.supContact.value.trim(),
+          line_group_hint: dom.supLineHint.value.trim(),
+          payment_terms: dom.supTerms.value,
+          delivery_days: dom.supDeliveryDays.value.trim()
+        }, function () {
+          showToast(state.role === "CEO" ? "✅ 廠商主檔已建立並立即啟用！" : "✅ 廠商主檔已送出，待執行長於戰情審核中心核准生效！", "success");
+          dom.supName.value = "";
+          dom.supContact.value = "";
+          dom.supLineHint.value = "";
+          dom.supDeliveryDays.value = "";
+        });
+      });
+
+      dom.itemSubmitBtn.addEventListener("click", function () {
+        var name = dom.itemNameInp.value.trim();
+        if (!name) { showToast("請輸入品項名稱。", "error"); return; }
+        submitWithGuard(dom.itemSubmitBtn, "送出品項與價格申請", "ITEM_MASTER_UPSERT", {
+          item_name: name,
+          supplier_name: dom.itemSupplierInp.value.trim() || "未分類廠商",
+          stock_type: dom.itemStockType.value,
+          unit: dom.itemUnitInp.value.trim() || "份",
+          unit_cost: Math.max(0, Number(dom.itemCostInp.value) || 0),
+          safety_stock_qty: Math.max(0, Number(dom.itemSafetyInp.value) || 10)
+        }, function () {
+          showToast(state.role === "CEO" ? "✅ 品項與單位成本已建立並立即生效！" : "✅ 品項與單價已送出，待執行長於戰情審核中心核准生效！", "success");
+          dom.itemNameInp.value = "";
+          dom.itemCostInp.value = "";
+        });
+      });
+
+      function renderLogbookList(rows) {
+        while (dom.logbookListContainer.firstChild) dom.logbookListContainer.removeChild(dom.logbookListContainer.firstChild);
+        if (!Array.isArray(rows) || !rows.length) {
+          var empty = document.createElement("div");
+          empty.className = "status-banner";
+          empty.style.marginBottom = "0";
+          empty.textContent = "目前尚無交班日誌紀錄。";
+          dom.logbookListContainer.appendChild(empty);
+          return;
+        }
+        rows.forEach(function (r) {
+          var card = document.createElement("div");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var nm = document.createElement("div");
+          nm.className = "item-name";
+          nm.textContent = (r.priority === "URGENT" ? "🔴 " : "📝 ") + (r.shift_slot === "OPEN" ? "開店班" : "打烊班") + "｜" + (r.verified_user_name || "門市夥伴");
+          var sub = document.createElement("span");
+          sub.className = "type-badge " + (r.priority === "URGENT" ? "is-semi" : "is-raw");
+          sub.textContent = r.priority === "URGENT" ? "緊急必看" : "一般事項";
+          head.appendChild(nm);
+          head.appendChild(sub);
+          var body = document.createElement("div");
+          body.className = "item-sub";
+          body.style.color = "var(--text-primary)";
+          body.textContent = r.content || "";
+          card.appendChild(head);
+          card.appendChild(body);
+          dom.logbookListContainer.appendChild(card);
+        });
+      }
+
+      dom.logbookSubmitBtn.addEventListener("click", function () {
+        var content = dom.logbookContent.value.trim();
+        if (!content) { showToast("請輸入交班日誌內容。", "error"); return; }
+        submitWithGuard(dom.logbookSubmitBtn, "送出交班日誌", "SHIFT_LOGBOOK_SUBMIT", {
+          shift_slot: dom.logbookSlot.value,
+          priority: dom.logbookPriority.value,
+          content: content
+        }, function () {
+          showToast("✅ 交班日誌已寫入完成！", "success");
+          dom.logbookContent.value = "";
+        });
+      });
+
+      dom.logbookFetchBtn.addEventListener("click", function () {
+        submitWithGuard(dom.logbookFetchBtn, "🔄 重新整理", "SHIFT_LOGBOOK_FETCH", {}, function (data) {
+          renderLogbookList((data && data.logbooks) || []);
+          showToast("✅ 已載入最新交班日誌！", "success");
+        });
+      });
+
+      function renderMyHistory(rows) {
+        while (dom.historyListContainer.firstChild) dom.historyListContainer.removeChild(dom.historyListContainer.firstChild);
+        if (!Array.isArray(rows) || !rows.length) {
+          var empty = document.createElement("div");
+          empty.className = "status-banner";
+          empty.style.marginBottom = "0";
+          empty.textContent = "近 7 天尚無您本人上傳之紀錄。";
+          dom.historyListContainer.appendChild(empty);
+          return;
+        }
+        rows.forEach(function (r) {
+          var card = document.createElement("div");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var left = document.createElement("div");
+          var nm = document.createElement("div");
+          nm.className = "item-name";
+          nm.textContent = "【" + (r.type_label || "紀錄") + "】" + (r.summary || "");
+          var sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = "上傳時間：" + String(r.created_at || "").slice(0, 16).replace("T", " ");
+          left.appendChild(nm);
+          left.appendChild(sub);
+          var badge = document.createElement("span");
+          badge.className = "type-badge " + (r.can_edit ? "is-raw" : "is-semi");
+          badge.textContent = r.can_edit ? "可除錯修改" : ("🔒 " + (r.locked_reason || "已核銷鎖定"));
+          head.appendChild(left);
+          head.appendChild(badge);
+          card.appendChild(head);
+
+          if (r.can_edit) {
+            var editRow = document.createElement("div");
+            editRow.className = "grid-3";
+            editRow.style.marginBottom = "0";
+            var valInp = document.createElement("input");
+            valInp.type = "number";
+            valInp.step = "0.1";
+            valInp.className = "input-control";
+            valInp.value = String(r.editable_value != null ? r.editable_value : 0);
+
+            var editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn btn-outline-amber";
+            editBtn.textContent = "✏️ 修改數值";
+            editBtn.addEventListener("click", function () {
+              submitWithGuard(editBtn, "✏️ 修改數值", "MY_SUBMISSION_MUTATE", {
+                table: r.table,
+                record_id: r.record_id,
+                operation: "SELF_EDITED",
+                new_value: Number(valInp.value) || 0,
+                comment: "員工於個人紀錄清單自行修正數值"
+              }, function () {
+                showToast("✅ 已完成數值修正並寫入不可篡改稽核紀錄！", "success");
+                dom.historyFetchBtn.click();
+              });
+            });
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-secondary";
+            delBtn.textContent = "🗑️ 作廢";
+            delBtn.addEventListener("click", function () {
+              if (!window.confirm("確定要作廢這筆誤傳紀錄嗎？（作廢後將從統計移除並留存稽核紀錄）")) return;
+              submitWithGuard(delBtn, "🗑️ 作廢", "MY_SUBMISSION_MUTATE", {
+                table: r.table,
+                record_id: r.record_id,
+                operation: "SELF_SOFT_DELETED",
+                comment: "員工於個人紀錄清單自行作廢誤傳紀錄"
+              }, function () {
+                showToast("✅ 該筆紀錄已作廢並寫入稽核紀錄！", "success");
+                card.remove();
+              });
+            });
+
+            editRow.appendChild(valInp);
+            editRow.appendChild(editBtn);
+            editRow.appendChild(delBtn);
+            card.appendChild(editRow);
+          }
+          dom.historyListContainer.appendChild(card);
+        });
+      }
+
+      dom.historyFetchBtn.addEventListener("click", function () {
+        submitWithGuard(dom.historyFetchBtn, "🔄 載入我的近 7 天紀錄", "MY_SUBMISSIONS_LIST", {}, function (data) {
+          renderMyHistory((data && data.history) || []);
+          showToast("✅ 已載入個人近 7 天上傳紀錄！", "success");
+        });
+      });
 
       /* 語音極速填報（防油手免打字） */
       dom.voiceStartBtn.addEventListener("click", function () {
@@ -1852,6 +2458,8 @@
       });
 
       dom.transferDate.value = getTaipeiDateString();
+      dom.poDeliveryDate.value = getTaipeiDateString();
+      renderOfflineDrafts();
       evaluateTempStatus();
       evaluateCashDrawer();
       evaluatePosClose();
