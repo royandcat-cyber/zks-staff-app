@@ -39,10 +39,36 @@
       background-color: var(--bg-base);
       color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.5;
       min-height: 100%;
     }
+    .btn, .select-control, .input-control { min-height: 52px; font-size: 16px; }
+    .bottom-nav { display: none !important; }
+    .launcher-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .launcher-tile {
+      min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      background: #1d232b; border: 1.5px solid #323c49; border-radius: 14px; color: var(--text-primary);
+      padding: 12px 6px; cursor: pointer; text-align: center; transition: border-color .15s, transform .1s;
+    }
+    .launcher-tile:active { transform: scale(0.97); border-color: var(--amber); }
+    .launcher-tile-icon { font-size: 28px; line-height: 1.1; }
+    .launcher-tile-label { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .back-home-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .back-home-btn {
+      flex: 1; min-height: 52px; background: #262e38; border: 1.5px solid var(--amber); color: var(--amber);
+      font-weight: 700; font-size: 16px; border-radius: 12px; cursor: pointer; padding: 10px 14px;
+    }
+    .brief-progress-track { width: 100%; height: 10px; background: #232931; border-radius: 999px; overflow: hidden; margin: 8px 0 10px; }
+    .brief-progress-fill { height: 100%; background: var(--amber); width: 0%; transition: width .25s ease; }
+    .brief-task-btn {
+      width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #1a2027; border: 1px solid #303945; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+      color: var(--text-primary); font-size: 15px; text-align: left; cursor: pointer;
+    }
+    .brief-task-btn.is-done { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); color: #86efac; }
+    .fridge-inline-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 12px 0; }
+    @media (min-width: 520px) { .fridge-inline-grid { grid-template-columns: repeat(3, 1fr); } }
 
     [hidden] { display: none !important; }
 
@@ -496,6 +522,40 @@
         ⏱️ 本門市已啟用 SaaS QR 出勤打卡模組（WF-03）。
       </div>
 
+      <!-- v5.1 九宮格主選單與夥伴今日任務儀表板 -->
+      <section id="home-launcher">
+        <div id="home-partner-brief" class="card" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <h2 class="section-title" style="margin:0;">📋 今日工作儀表板</h2>
+            <span id="brief-shift-info" class="type-badge is-semi">班別 16:30 - 01:30</span>
+          </div>
+          <div id="brief-86-banner" class="status-banner is-alert" hidden style="margin-top:10px;"></div>
+          <div id="brief-announcements" style="margin-top:10px;"></div>
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--text-secondary);">
+              <span>今日班別任務進度</span>
+              <strong id="brief-task-progress-text" style="color:var(--amber);">0 / 0</strong>
+            </div>
+            <div class="brief-progress-track"><div id="brief-task-progress-fill" class="brief-progress-fill"></div></div>
+            <div id="brief-task-list"></div>
+          </div>
+          <div id="brief-handover-wrap" style="margin-top:12px;">
+            <div style="font-size:14px;font-weight:700;color:var(--amber);margin-bottom:6px;">📌 30 秒交班快讀（近期交班＋待處理急件）</div>
+            <div id="brief-handover-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-bottom:4px;">⚡ 現場作業九宮格</h2>
+          <p id="launcher-subtitle" class="section-desc" style="margin-bottom:8px;">請直接點選大按鈕進入對應作業畫面。</p>
+          <div id="launcher-grid" class="launcher-grid"></div>
+        </div>
+      </section>
+
+      <div id="back-home-bar" class="back-home-bar" hidden>
+        <button id="back-home-btn" type="button" class="back-home-btn">◀ 回九宮格主選單</button>
+      </div>
+
       <!-- 分頁 1：📄 單據（拍攝單據 OCR + 廠商與品項建檔 + 廠商叫貨 + 我的紀錄） -->
       <section id="panel-ocr" role="tabpanel">
         <div class="subtab-bar" role="tablist">
@@ -679,9 +739,9 @@
           <div class="field-group">
             <label class="field-label" for="daily-equipment">巡檢設備</label>
             <select id="daily-equipment" class="select-control">
-              <option value="FRIDGE_A">冷藏冰箱 A（安全區間 0 ~ 7°C）</option>
-              <option value="FREEZER_B">冷凍冰箱 B（安全區間 -25 ~ -18°C）</option>
-              <option value="WORKTABLE_COOLER">工作台冷藏（安全區間 0 ~ 7°C）</option>
+              <option value="FREEZER_4D">四門冷凍櫃（安全區間 -25 ~ -18°C）</option>
+              <option value="COMBO_4D_FRZ">四門上凍下藏（測冷凍，安全區間 -25 ~ -18°C）</option>
+              <option value="FRIDGE_2D">雙門冷藏櫃（安全區間 0 ~ 7°C）</option>
             </select>
           </div>
 
@@ -753,6 +813,15 @@
           <div id="prep-list-container"></div>
           <div class="card">
             <div class="field-group">
+              <label class="field-label" for="prep-waste-reason">耗損原因分類（若有填耗損）</label>
+              <select id="prep-waste-reason" class="select-control">
+                <option value="CLOSING_LEFTOVER">打烊剩餘報廢（CLOSING_LEFTOVER）</option>
+                <option value="BURNT_MISTAKE">烤焦／操作失誤（BURNT_MISTAKE）</option>
+                <option value="EXPIRED">過期報廢（EXPIRED）</option>
+                <option value="DEFECTIVE_RAW">原料瑕疵／損壞（DEFECTIVE_RAW）</option>
+              </select>
+            </div>
+            <div class="field-group">
               <label class="field-label" for="prep-global-notes">備置批號備註（選填）</label>
               <textarea id="prep-global-notes" class="textarea-control" placeholder="例如：今日深海魷魚分切耗損說明"></textarea>
             </div>
@@ -773,6 +842,15 @@
 
           <div id="blind-submit-card" class="card" hidden>
             <div class="field-group">
+              <label class="field-label" for="blind-waste-reason">報廢原因分類（若有填報廢）</label>
+              <select id="blind-waste-reason" class="select-control">
+                <option value="CLOSING_LEFTOVER">打烊剩餘報廢（CLOSING_LEFTOVER）</option>
+                <option value="EXPIRED">過期報廢（EXPIRED）</option>
+                <option value="BURNT_MISTAKE">烤焦／操作失誤（BURNT_MISTAKE）</option>
+                <option value="DEFECTIVE_RAW">原料瑕疵／損壞（DEFECTIVE_RAW）</option>
+              </select>
+            </div>
+            <div class="field-group">
               <label class="field-label" for="blind-global-notes">打烊盲盤備註（選填）</label>
               <textarea id="blind-global-notes" class="textarea-control" placeholder="例如：異常短少原因說明或待覆核事項"></textarea>
             </div>
@@ -780,11 +858,11 @@
           </div>
         </div>
 
-        <!-- 子頁 C：每日固定任務勾選 -->
+        <!-- 子頁 C：每日固定任務勾選（內嵌三門實測溫控＋打烊總覽照） -->
         <div id="subpanel-tasks" hidden>
           <div class="card">
             <h2 class="section-title">每日固定任務清單</h2>
-            <p class="section-desc">依時段逐項檢核並勾選完成（逾時 30 分鐘未回報將由 Heartbeat 升級通報執行長）。</p>
+            <p class="section-desc">依時段逐項檢核並勾選完成（含 3 台冰箱溫控同步登錄，超溫即時 LINE 通報）。</p>
             <div class="field-group">
               <label class="field-label" for="task-slot-select">作業時段</label>
               <select id="task-slot-select" class="select-control">
@@ -792,6 +870,33 @@
                 <option value="PRE_PEAK">尖峰前檢核（PRE_PEAK）</option>
                 <option value="CLOSING">打烊前清潔與關機（CLOSING）</option>
               </select>
+            </div>
+            <div class="fridge-inline-grid">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="task-fridge-freezer4d">四門冷凍櫃（-25~-18°C）</label>
+                <input id="task-fridge-freezer4d" class="input-control" type="number" step="0.1" inputmode="decimal" placeholder="-20.0">
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="task-fridge-combo4d">四門上凍下藏（測冷凍）</label>
+                <input id="task-fridge-combo4d" class="input-control" type="number" step="0.1" inputmode="decimal" placeholder="-19.5">
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="task-fridge-fridge2d">雙門冷藏櫃（0~7°C）</label>
+                <input id="task-fridge-fridge2d" class="input-control" type="number" step="0.1" inputmode="decimal" placeholder="3.5">
+              </div>
+            </div>
+            <div id="task-fridge-status" class="status-banner" style="margin-bottom:10px;">選填或必填：輸入三台冰箱實測溫度將自動判定是否超溫。</div>
+            <div id="task-closing-photo-wrap" class="field-group" hidden>
+              <label class="field-label">打烊總覽照（CLOSING 必拍 1 張：油鍋／串烤台／排油煙機）</label>
+              <input id="task-closing-file" type="file" accept="image/*" capture="environment" hidden>
+              <button id="task-closing-pick-btn" type="button" class="btn btn-secondary">📷 拍攝打烊清潔總覽照（自動壓縮）</button>
+              <div id="task-closing-preview-wrap" hidden style="margin-top:10px;">
+                <img id="task-closing-preview-img" alt="打烊總覽預覽" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1px solid #303945;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                  <span id="task-closing-size-meta" style="font-size:13px;color:var(--text-secondary);"></span>
+                  <button id="task-closing-clear-btn" type="button" class="btn btn-secondary" style="min-height:40px;padding:6px 12px;">重拍</button>
+                </div>
+              </div>
             </div>
             <div id="task-checklist-container"></div>
             <button id="task-submit-btn" type="button" class="btn btn-primary">送出固定任務檢核</button>
@@ -1037,9 +1142,9 @@
           <h2 class="section-title">營運戰情與熔斷監控中心</h2>
           <p id="dashboard-role-desc" class="section-desc">依您的授權層級提供門市營運關鍵指標與執行長戰情室入口。</p>
           <div class="status-banner is-info">
-            Prime Cost 紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差將於 Phase 4 完整串接戰情儀表板。
+            主要成本（食材＋人事）紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差可點擊下方按鈕進入戰情儀表板檢視。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=500" hidden>前往戰情儀表板與審核中心</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=510" hidden>前往戰情儀表板與審核中心</a>
         </div>
       </section>
 
@@ -1258,12 +1363,12 @@
                 </select>
               </div>
               <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label" for="mgr-sch-start">上班時</label>
-                <input id="mgr-sch-start" class="input-control" type="number" min="0" max="23" value="17">
+                <label class="field-label" for="mgr-sch-start">上班時間</label>
+                <input id="mgr-sch-start" class="input-control" type="text" value="16:30" placeholder="16:30">
               </div>
               <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label" for="mgr-sch-end">下班時</label>
-                <input id="mgr-sch-end" class="input-control" type="number" min="1" max="30" value="25">
+                <label class="field-label" for="mgr-sch-end">下班時間</label>
+                <input id="mgr-sch-end" class="input-control" type="text" value="01:30" placeholder="01:30">
               </div>
             </div>
             <div class="field-group" style="margin-top:10px;">
@@ -1310,7 +1415,7 @@
         MANAGER: "店長",
         TRAINEE_MANAGER: "儲備幹部",
         ACCOUNTANT: "會計",
-        STAFF: "一般員工",
+        STAFF: "門市夥伴",
         PART_TIME: "工讀生"
       });
 
@@ -1333,9 +1438,9 @@
       });
 
       var EQUIPMENT_SPECS = Object.freeze({
-        FRIDGE_A: { code: "FRIDGE_A", name: "冷藏冰箱 A", min: 0, max: 7 },
-        FREEZER_B: { code: "FREEZER_B", name: "冷凍冰箱 B", min: -25, max: -18 },
-        WORKTABLE_COOLER: { code: "WORKTABLE_COOLER", name: "工作台冷藏", min: 0, max: 7 }
+        FREEZER_4D: { code: "FREEZER_4D", name: "四門冷凍櫃", min: -25, max: -18 },
+        COMBO_4D_FRZ: { code: "COMBO_4D_FRZ", name: "四門上凍下藏（測冷凍）", min: -25, max: -18 },
+        FRIDGE_2D: { code: "FRIDGE_2D", name: "雙門冷藏櫃", min: 0, max: 7 }
       });
 
       var DEFAULT_AVATAR_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -1364,6 +1469,8 @@
         staffName: "",
         pictureUrl: "",
         activeTab: "ocr",
+        closingImage: null,
+        homeSummary: null,
         activeSubtab: "prep",
         isSubmitting: false,
         ocrImage: null,
@@ -1414,6 +1521,33 @@
         staffRoleTag: document.getElementById("staff-role-tag"),
         headerHistoryBtn: document.getElementById("header-history-btn"),
         saasClockinBar: document.getElementById("saas-clockin-bar"),
+        homeLauncher: document.getElementById("home-launcher"),
+        homePartnerBrief: document.getElementById("home-partner-brief"),
+        briefShiftInfo: document.getElementById("brief-shift-info"),
+        brief86Banner: document.getElementById("brief-86-banner"),
+        briefAnnouncements: document.getElementById("brief-announcements"),
+        briefTaskProgressText: document.getElementById("brief-task-progress-text"),
+        briefTaskProgressFill: document.getElementById("brief-task-progress-fill"),
+        briefTaskList: document.getElementById("brief-task-list"),
+        briefHandoverWrap: document.getElementById("brief-handover-wrap"),
+        briefHandoverList: document.getElementById("brief-handover-list"),
+        launcherGrid: document.getElementById("launcher-grid"),
+        launcherSubtitle: document.getElementById("launcher-subtitle"),
+        backHomeBar: document.getElementById("back-home-bar"),
+        backHomeBtn: document.getElementById("back-home-btn"),
+        prepWasteReason: document.getElementById("prep-waste-reason"),
+        blindWasteReason: document.getElementById("blind-waste-reason"),
+        taskFridgeFreezer4d: document.getElementById("task-fridge-freezer4d"),
+        taskFridgeCombo4d: document.getElementById("task-fridge-combo4d"),
+        taskFridgeFridge2d: document.getElementById("task-fridge-fridge2d"),
+        taskFridgeStatus: document.getElementById("task-fridge-status"),
+        taskClosingPhotoWrap: document.getElementById("task-closing-photo-wrap"),
+        taskClosingFile: document.getElementById("task-closing-file"),
+        taskClosingPickBtn: document.getElementById("task-closing-pick-btn"),
+        taskClosingPreviewWrap: document.getElementById("task-closing-preview-wrap"),
+        taskClosingPreviewImg: document.getElementById("task-closing-preview-img"),
+        taskClosingSizeMeta: document.getElementById("task-closing-size-meta"),
+        taskClosingClearBtn: document.getElementById("task-closing-clear-btn"),
         bottomNav: document.getElementById("bottom-nav"),
         panels: {
           ocr: document.getElementById("panel-ocr"),
@@ -1665,12 +1799,189 @@
         });
       }
 
+      function showHomeLauncher() {
+        if (dom.homeLauncher) dom.homeLauncher.hidden = false;
+        if (dom.backHomeBar) dom.backHomeBar.hidden = true;
+        Object.keys(dom.panels).forEach(function (k) { dom.panels[k].hidden = true; });
+      }
+
+      function renderLauncherGrid() {
+        if (!dom.launcherGrid) return;
+        while (dom.launcherGrid.firstChild) dom.launcherGrid.removeChild(dom.launcherGrid.firstChild);
+        var allowed = ROLE_TABS[state.role] || ROLE_TABS.STAFF;
+        var tiles = [];
+        if (state.role === "PART_TIME") {
+          tiles = [{ tab: "schedule", icon: "📅", label: "我的上班時間" }];
+          if (dom.launcherSubtitle) dom.launcherSubtitle.textContent = "工讀生專屬入口：僅顯示個人上班時間與薪資明細。";
+        } else {
+          if (dom.launcherSubtitle) dom.launcherSubtitle.textContent = "請直接點選大按鈕進入對應作業畫面（標準班別 16:30 - 01:30）。";
+          var candidates = [
+            { tab: "ocr", subOcr: "scan", icon: "📄", label: "單據掃描／叫貨" },
+            { tab: "ops", subOps: "tasks", icon: "✅", label: "每日固定任務" },
+            { tab: "ops", subOps: "prep", icon: "🍢", label: "備置轉換入庫" },
+            { tab: "ops", subOps: "blind", icon: "🎲", label: "打烊隨機盲盤" },
+            { tab: "ops", subOps: "cash", icon: "💰", label: "日結／錢箱盤點" },
+            { tab: "ops", subOps: "logbook", icon: "📝", label: "交班日誌／急件" },
+            { tab: "daily", icon: "❄️", label: "冰箱溫控巡檢" },
+            { tab: "schedule", icon: "🗓️", label: "班表／休假／薪資" },
+            { tab: "dashboard", icon: "📊", label: "執行長戰情室" },
+            { tab: "transfer", icon: "💸", label: "會計轉帳憑證" },
+            { tab: "ops", subOps: "equip", icon: "🔧", label: "設備叫修報備" }
+          ];
+          candidates.forEach(function (c) {
+            if (allowed.indexOf(c.tab) !== -1) tiles.push(c);
+          });
+        }
+        tiles.forEach(function (tile) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "launcher-tile";
+          var ic = document.createElement("span");
+          ic.className = "launcher-tile-icon";
+          ic.textContent = tile.icon;
+          var lb = document.createElement("span");
+          lb.className = "launcher-tile-label";
+          lb.textContent = tile.label;
+          btn.appendChild(ic);
+          btn.appendChild(lb);
+          btn.addEventListener("click", function () {
+            switchTab(tile.tab);
+            if (tile.subOps) switchSubtab(tile.subOps);
+            if (tile.subOcr) switchOcrSubtab(tile.subOcr);
+          });
+          dom.launcherGrid.appendChild(btn);
+        });
+      }
+
+      function renderPartnerHomeSummary(data) {
+        if (!dom.homePartnerBrief || state.role === "PART_TIME") return;
+        state.homeSummary = data || {};
+        dom.homePartnerBrief.hidden = false;
+
+        var shift = (data && data.today_shift) || null;
+        var timeLbl = (shift && (shift.shift_time_label || (shift.start_hour + ":00-" + shift.end_hour + ":00"))) || "16:30 - 01:30";
+        var station = (shift && shift.station_name) ? ("｜崗位：" + shift.station_name) : "";
+        if (dom.briefShiftInfo) dom.briefShiftInfo.textContent = (shift && shift.is_day_off) ? "今日排休" : ("班別 " + timeLbl + station);
+
+        var list86 = (data && Array.isArray(data.sold_out_86_list)) ? data.sold_out_86_list : [];
+        if (dom.brief86Banner) {
+          if (list86.length) {
+            dom.brief86Banner.hidden = false;
+            dom.brief86Banner.textContent = "🚫 今日 86 停售／低庫存警示：" + list86.join("、");
+          } else {
+            dom.brief86Banner.hidden = true;
+          }
+        }
+
+        if (dom.briefAnnouncements) {
+          while (dom.briefAnnouncements.firstChild) dom.briefAnnouncements.removeChild(dom.briefAnnouncements.firstChild);
+          var anns = (data && Array.isArray(data.announcements)) ? data.announcements : [];
+          anns.forEach(function (a) {
+            var card = document.createElement("div");
+            card.className = "status-banner " + (a.is_acked ? "is-ok" : "is-alert");
+            card.style.marginBottom = "8px";
+            var txt = document.createElement("div");
+            txt.textContent = "📢 [" + (a.priority === "URGENT" ? "必讀" : "公告") + "] " + (a.title || "") + "：" + (a.content || "");
+            card.appendChild(txt);
+            if (!a.is_acked) {
+              var ackBtn = document.createElement("button");
+              ackBtn.type = "button";
+              ackBtn.className = "btn btn-secondary";
+              ackBtn.style.marginTop = "6px";
+              ackBtn.textContent = "✅ 我已詳閱簽收";
+              ackBtn.addEventListener("click", function () {
+                submitWithGuard(ackBtn, "✅ 我已詳閱簽收", "ANNOUNCEMENT_ACK", { announcement_id: a.id }, function () {
+                  showToast("✅ 已完成總部公告簽收！", "success");
+                  loadPartnerHomeSummary();
+                });
+              });
+              card.appendChild(ackBtn);
+            }
+            dom.briefAnnouncements.appendChild(card);
+          });
+        }
+
+        var tasks = (data && Array.isArray(data.today_tasks)) ? data.today_tasks : [];
+        var doneCount = tasks.filter(function (t) { return t.is_completed === true; }).length;
+        if (dom.briefTaskProgressText) dom.briefTaskProgressText.textContent = doneCount + " / " + tasks.length;
+        if (dom.briefTaskProgressFill) dom.briefTaskProgressFill.style.width = tasks.length ? Math.round((doneCount / tasks.length) * 100) + "%" : "0%";
+        if (dom.briefTaskList) {
+          while (dom.briefTaskList.firstChild) dom.briefTaskList.removeChild(dom.briefTaskList.firstChild);
+          if (!tasks.length) {
+            var nt = document.createElement("div");
+            nt.style.fontSize = "14px";
+            nt.style.color = "var(--text-secondary)";
+            nt.textContent = "今日尚未派發個人專屬任務，請點下方「每日固定任務」完成開店／打烊檢核。";
+            dom.briefTaskList.appendChild(nt);
+          } else {
+            tasks.forEach(function (t) {
+              var tb = document.createElement("button");
+              tb.type = "button";
+              tb.className = "brief-task-btn" + (t.is_completed ? " is-done" : "");
+              var spanL = document.createElement("span");
+              spanL.textContent = (t.is_completed ? "✅ " : "⬜ ") + (t.task_title || "班別任務");
+              var spanR = document.createElement("span");
+              spanR.style.fontSize = "13px";
+              spanR.textContent = t.is_completed ? "已完成" : "點此完成";
+              tb.appendChild(spanL);
+              tb.appendChild(spanR);
+              tb.addEventListener("click", function () {
+                if (t.is_completed) return;
+                submitWithGuard(tb, "點此完成", "TASK_CHECKLIST_SUBMIT", {
+                  task_date: getTaipeiDateString(),
+                  shift_slot: t.shift_slot || "PRE_OPEN",
+                  tasks: [{ shift_slot: t.shift_slot || "PRE_OPEN", task_title: t.task_title, is_completed: true }]
+                }, function () {
+                  showToast("✅ 已完成任務：" + t.task_title, "success");
+                  loadPartnerHomeSummary();
+                });
+              });
+              dom.briefTaskList.appendChild(tb);
+            });
+          }
+        }
+
+        if (dom.briefHandoverList) {
+          while (dom.briefHandoverList.firstChild) dom.briefHandoverList.removeChild(dom.briefHandoverList.firstChild);
+          var logs = (data && Array.isArray(data.recent_logbooks)) ? data.recent_logbooks : [];
+          if (!logs.length) {
+            var nl = document.createElement("div");
+            nl.style.fontSize = "14px";
+            nl.style.color = "var(--text-secondary)";
+            nl.textContent = "近 24 小時尚無交班待辦事項。";
+            dom.briefHandoverList.appendChild(nl);
+          } else {
+            logs.slice(0, 4).forEach(function (l) {
+              var item = document.createElement("div");
+              item.style.padding = "8px 10px";
+              item.style.borderRadius = "8px";
+              item.style.background = "#181d24";
+              item.style.border = l.priority === "URGENT" ? "1px solid #ef4444" : "1px solid #2b3440";
+              item.style.marginBottom = "6px";
+              item.style.fontSize = "14px";
+              item.textContent = (l.priority === "URGENT" ? "🔴 [急件] " : "📝 ") + (l.verified_user_name || "夥伴") + "：" + (l.content || "");
+              dom.briefHandoverList.appendChild(item);
+            });
+          }
+        }
+      }
+
+      async function loadPartnerHomeSummary() {
+        if (state.role === "PART_TIME") return;
+        try {
+          var res = await postWebhook("PARTNER_HOME_SUMMARY", { summary_date: getTaipeiDateString() });
+          if (res && res.ok) renderPartnerHomeSummary(res.data || res);
+        } catch (e) { /* 離線或尚無資料時不阻斷操作 */ }
+      }
+
       function switchTab(tabKey) {
         var allowed = ROLE_TABS[state.role] || ROLE_TABS.STAFF;
         if (allowed.indexOf(tabKey) === -1) {
           tabKey = allowed[0];
         }
         state.activeTab = tabKey;
+        if (dom.homeLauncher) dom.homeLauncher.hidden = true;
+        if (dom.backHomeBar) dom.backHomeBar.hidden = false;
         Object.keys(dom.panels).forEach(function (k) {
           dom.panels[k].hidden = k !== tabKey;
         });
@@ -1700,6 +2011,7 @@
 
       function renderTaskChecklist() {
         var slot = dom.taskSlotSelect.value || "PRE_OPEN";
+        if (dom.taskClosingPhotoWrap) dom.taskClosingPhotoWrap.hidden = (slot !== "CLOSING");
         var list = DAILY_TASK_TEMPLATES[slot] || DAILY_TASK_TEMPLATES.PRE_OPEN;
         while (dom.taskChecklistContainer.firstChild) {
           dom.taskChecklistContainer.removeChild(dom.taskChecklistContainer.firstChild);
@@ -1871,9 +2183,11 @@
         if (state.role === "PART_TIME") dom.availType.value = "PT_AVAILABLE";
 
         var allowed = ROLE_TABS[state.role];
-        switchTab(allowed[0]);
+        renderLauncherGrid();
+        showHomeLauncher();
         dom.authGate.hidden = true;
         dom.appShell.hidden = false;
+        if (state.role !== "PART_TIME") loadPartnerHomeSummary();
       }
 
       async function postWebhook(cycleType, payloadObj) {
@@ -1997,7 +2311,7 @@
       }
 
       function evaluateTempStatus() {
-        var spec = EQUIPMENT_SPECS[dom.dailyEquipment.value] || EQUIPMENT_SPECS.FRIDGE_A;
+        var spec = EQUIPMENT_SPECS[dom.dailyEquipment.value] || EQUIPMENT_SPECS.FREEZER_4D;
         var raw = dom.dailyTemp.value.trim();
         if (raw === "" || isNaN(Number(raw))) {
           dom.dailyAlertBanner.className = "status-banner";
@@ -2140,6 +2454,11 @@
             dom.dailyPreviewImg.src = c.preview_url;
             dom.dailySizeMeta.textContent = meta;
             dom.dailyPreviewWrap.hidden = false;
+          } else if (target === "closing") {
+            state.closingImage = c;
+            if (dom.taskClosingPreviewImg) dom.taskClosingPreviewImg.src = c.preview_url;
+            if (dom.taskClosingSizeMeta) dom.taskClosingSizeMeta.textContent = meta;
+            if (dom.taskClosingPreviewWrap) dom.taskClosingPreviewWrap.hidden = false;
           } else {
             state.transferImage = c;
             dom.transferPreviewImg.src = c.preview_url;
@@ -2157,6 +2476,12 @@
           state.ocrImage = null; dom.ocrFileInput.value = ""; dom.ocrPreviewImg.removeAttribute("src"); dom.ocrSizeMeta.textContent = ""; dom.ocrPreviewWrap.hidden = true;
         } else if (target === "daily") {
           state.dailyImage = null; dom.dailyFileInput.value = ""; dom.dailyPreviewImg.removeAttribute("src"); dom.dailySizeMeta.textContent = ""; dom.dailyPreviewWrap.hidden = true;
+        } else if (target === "closing") {
+          state.closingImage = null;
+          if (dom.taskClosingFile) dom.taskClosingFile.value = "";
+          if (dom.taskClosingPreviewImg) dom.taskClosingPreviewImg.removeAttribute("src");
+          if (dom.taskClosingSizeMeta) dom.taskClosingSizeMeta.textContent = "";
+          if (dom.taskClosingPreviewWrap) dom.taskClosingPreviewWrap.hidden = true;
         } else {
           state.transferImage = null; dom.transferFileInput.value = ""; dom.transferPreviewImg.removeAttribute("src"); dom.transferSizeMeta.textContent = ""; dom.transferPreviewWrap.hidden = true;
         }
@@ -2185,7 +2510,7 @@
         if (!OFFLINE_ELIGIBLE[cycleType]) return false;
         var safePayload = {};
         Object.keys(payloadObj || {}).forEach(function (k) {
-          if (k !== "id_token" && k !== "image_base64") safePayload[k] = payloadObj[k];
+          if (k !== "id_token" && k !== "image_base64" && k !== "closing_photo_base64") safePayload[k] = payloadObj[k];
         });
         var arr = loadOfflineDrafts();
         arr.unshift({
@@ -2528,6 +2853,30 @@
           body.textContent = r.content || "";
           card.appendChild(head);
           card.appendChild(body);
+          if (r.priority === "URGENT" && r.resolution_status !== "RESOLVED") {
+            var resBtn = document.createElement("button");
+            resBtn.type = "button";
+            resBtn.className = "btn btn-secondary";
+            resBtn.style.marginTop = "8px";
+            resBtn.textContent = "🤝 認領／結案此急件";
+            resBtn.addEventListener("click", function () {
+              submitWithGuard(resBtn, "🤝 認領／結案此急件", "LOGBOOK_RESOLVE", {
+                logbook_id: r.id,
+                resolution_status: "RESOLVED"
+              }, function () {
+                showToast("✅ 已結案此交班急件！", "success");
+                dom.logbookFetchBtn.click();
+              });
+            });
+            card.appendChild(resBtn);
+          } else if (r.resolution_status === "RESOLVED") {
+            var doneTag = document.createElement("div");
+            doneTag.className = "item-sub";
+            doneTag.style.color = "#86efac";
+            doneTag.style.marginTop = "6px";
+            doneTag.textContent = "✅ 已由 " + (r.resolved_by || "夥伴") + " 結案";
+            card.appendChild(doneTag);
+          }
           dom.logbookListContainer.appendChild(card);
         });
       }
@@ -2723,19 +3072,80 @@
       });
 
       /* 固定任務、錢箱、POS 日結、設備炸油事件 */
+      if (dom.backHomeBtn) dom.backHomeBtn.addEventListener("click", showHomeLauncher);
+      function evaluateInlineFridges() {
+        if (!dom.taskFridgeStatus) return { valid: false, alerts: [] };
+        var checks = [
+          { el: dom.taskFridgeFreezer4d, spec: EQUIPMENT_SPECS.FREEZER_4D },
+          { el: dom.taskFridgeCombo4d, spec: EQUIPMENT_SPECS.COMBO_4D_FRZ },
+          { el: dom.taskFridgeFridge2d, spec: EQUIPMENT_SPECS.FRIDGE_2D }
+        ];
+        var alerts = [], filled = 0;
+        checks.forEach(function (c) {
+          var raw = c.el ? c.el.value.trim() : "";
+          if (raw !== "" && !isNaN(Number(raw))) {
+            filled += 1;
+            var t = Number(raw);
+            if (t < c.spec.min || t > c.spec.max) alerts.push(c.spec.name + "(" + t + "°C)");
+          }
+        });
+        if (!filled) {
+          dom.taskFridgeStatus.className = "status-banner";
+          dom.taskFridgeStatus.textContent = "請輸入三台冰箱實測溫度（將自動判定是否超溫）。";
+        } else if (alerts.length) {
+          dom.taskFridgeStatus.className = "status-banner is-alert";
+          dom.taskFridgeStatus.textContent = "⚠️ 超溫警示：" + alerts.join("、") + " 超出安全區間，送出後將即時 LINE 熔斷通報！";
+        } else {
+          dom.taskFridgeStatus.className = "status-banner is-ok";
+          dom.taskFridgeStatus.textContent = "✅ 已填 " + filled + " 台冰箱溫度，皆在安全區間內。";
+        }
+        return { filled: filled, alerts: alerts };
+      }
+      [dom.taskFridgeFreezer4d, dom.taskFridgeCombo4d, dom.taskFridgeFridge2d].forEach(function (el) {
+        if (el) el.addEventListener("input", evaluateInlineFridges);
+      });
+      if (dom.taskClosingPickBtn && dom.taskClosingFile) {
+        dom.taskClosingPickBtn.addEventListener("click", function () { dom.taskClosingFile.click(); });
+        dom.taskClosingFile.addEventListener("change", function () { handleImagePicked(dom.taskClosingFile.files && dom.taskClosingFile.files[0], "closing"); });
+      }
+      if (dom.taskClosingClearBtn) dom.taskClosingClearBtn.addEventListener("click", function () { clearImage("closing"); });
       dom.taskSlotSelect.addEventListener("change", renderTaskChecklist);
       dom.taskSubmitBtn.addEventListener("click", function () {
         var slot = dom.taskSlotSelect.value || "PRE_OPEN";
+        if (slot === "CLOSING" && !state.closingImage) {
+          showToast("打烊前檢核需拍攝 1 張打烊清潔總覽照再送出。", "error");
+          return;
+        }
         var list = DAILY_TASK_TEMPLATES[slot] || [];
         var tasks = list.map(function (title, idx) {
           return { shift_slot: slot, task_title: title, is_completed: Boolean(taskCheckState[slot + "_" + idx]) };
         });
+        var fridges = [];
+        [
+          { el: dom.taskFridgeFreezer4d, spec: EQUIPMENT_SPECS.FREEZER_4D },
+          { el: dom.taskFridgeCombo4d, spec: EQUIPMENT_SPECS.COMBO_4D_FRZ },
+          { el: dom.taskFridgeFridge2d, spec: EQUIPMENT_SPECS.FRIDGE_2D }
+        ].forEach(function (c) {
+          var raw = c.el ? c.el.value.trim() : "";
+          if (raw !== "" && !isNaN(Number(raw))) {
+            var t = Number(raw);
+            fridges.push({
+              equipment_code: c.spec.code,
+              equipment_name: c.spec.name,
+              temperature_c: t,
+              is_alert: t < c.spec.min || t > c.spec.max
+            });
+          }
+        });
         submitWithGuard(dom.taskSubmitBtn, "送出固定任務檢核", "TASK_CHECKLIST_SUBMIT", {
           task_date: getTaipeiDateString(),
           shift_slot: slot,
-          tasks: tasks
+          tasks: tasks,
+          inline_fridges: fridges,
+          closing_photo_base64: state.closingImage ? state.closingImage.image_base64 : ""
         }, function () {
-          showToast("✅ 每日固定任務檢核已寫入完成！", "success");
+          showToast("✅ 每日固定任務（含冰箱溫控與照片）已寫入完成！", "success");
+          clearImage("closing");
         });
       });
 
@@ -2851,6 +3261,7 @@
         if (!activeRows.length) { showToast("請至少填寫一項備置產出或領料數量。", "error"); return; }
         submitWithGuard(dom.prepSubmitBtn, "送出備置轉換入庫", "PREP_CONVERT", {
           prep_date: getTaipeiDateString(),
+          waste_reason: dom.prepWasteReason ? dom.prepWasteReason.value : "CLOSING_LEFTOVER",
           items: activeRows,
           summary_notes: dom.prepGlobalNotes.value.trim()
         }, function () {
@@ -2894,6 +3305,7 @@
         submitWithGuard(dom.blindSubmitBtn, "送出盲盤實盤結果", "BLIND_AUDIT_SUBMIT", {
           batch_id: state.blindBatchId,
           audit_date: getTaipeiDateString(),
+          waste_reason: dom.blindWasteReason ? dom.blindWasteReason.value : "CLOSING_LEFTOVER",
           items: state.blindItems.map(function (it) {
             return {
               sku_code: it.sku_code,
@@ -3234,14 +3646,22 @@
         if (!val) { showToast("請先點上方按鈕載入並選擇排班人員。", "error"); return; }
         var parts = val.split("||");
         var isOff = dom.mgrSchOff.value === "OFF";
+        var startStr = (dom.mgrSchStart.value || "16:30").trim();
+        var endStr = (dom.mgrSchEnd.value || "01:30").trim();
+        var startHourNum = parseInt(startStr.split(":")[0], 10);
+        var endHourNum = parseInt(endStr.split(":")[0], 10);
+        if (isNaN(startHourNum)) startHourNum = 16;
+        if (isNaN(endHourNum)) endHourNum = 25;
+        if (endHourNum <= startHourNum) endHourNum += 24;
         submitWithGuard(dom.mgrSchSubmitBtn, "📤 儲存班表與任務（送執行長審核）", "SHIFT_BATCH_SUBMIT", {
           staff_line_user_id: parts[0] || "",
           staff_name: parts[1] || "門市夥伴",
           position_role: parts[2] || "STAFF",
           shift_date: dom.mgrSchDate.value || getTaipeiDateString(),
           is_day_off: isOff,
-          start_hour: Number(dom.mgrSchStart.value) || 17,
-          end_hour: Number(dom.mgrSchEnd.value) || 25,
+          shift_time_label: isOff ? "排休" : (startStr + "-" + endStr),
+          start_hour: startHourNum,
+          end_hour: endHourNum,
           station_name: isOff ? "排休" : dom.mgrSchStation.value,
           assigned_tasks: (!isOff && dom.mgrSchTask.value.trim()) ? [dom.mgrSchTask.value.trim()] : []
         }, function (data) {
