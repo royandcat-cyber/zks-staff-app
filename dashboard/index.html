@@ -556,6 +556,11 @@
             var ctrl = document.createElement("div");
             ctrl.className = "approval-actions";
 
+            var roleLbl = document.createElement("span");
+            roleLbl.className = "card-desc";
+            roleLbl.style.margin = "0";
+            roleLbl.textContent = "職稱：";
+
             var roleSel = document.createElement("select");
             roleSel.className = "input-ctrl";
             ["STAFF", "MANAGER", "ACCOUNTANT", "CEO"].forEach(function (rk) {
@@ -566,13 +571,19 @@
               roleSel.appendChild(opt);
             });
 
+            var limitLbl = document.createElement("span");
+            limitLbl.className = "card-desc";
+            limitLbl.style.margin = "0";
+            limitLbl.textContent = "單筆核准金額上限（元）：";
+
             var limitInp = document.createElement("input");
             limitInp.type = "number";
             limitInp.min = "0";
             limitInp.className = "input-ctrl";
-            limitInp.style.width = "120px";
-            limitInp.value = String(st.approval_limit || 0);
-            limitInp.placeholder = "核准上限";
+            limitInp.style.width = "110px";
+            var isUnlimited = (st.role === "CEO" || Number(st.approval_limit) >= 999999999);
+            limitInp.value = isUnlimited ? "" : String(st.approval_limit || 0);
+            limitInp.placeholder = isUnlimited ? "無上限" : "例如 20000";
 
             var saveBtn = document.createElement("button");
             saveBtn.type = "button";
@@ -586,37 +597,56 @@
 
             saveBtn.addEventListener("click", async function () {
               saveBtn.disabled = true;
-              var r = await callGateway("RBAC_MANAGE", {
-                target_id: st.id,
-                target_line_user_id: st.line_user_id,
-                operation: "ROLE_UPDATED",
-                new_role: roleSel.value,
-                approval_limit: Number(limitInp.value) || 0,
-                comment: "執行長透過戰情室更新角色與核准上限"
-              });
-              showToast(r.ok ? "✅ 權限已更新並寫入稽核紀錄！" : "權限更新失敗。");
-              loadRbacList();
+              try {
+                var targetLimit = roleSel.value === "CEO" ? 999999999 : Math.max(0, Number(limitInp.value) || 0);
+                var r = await callGateway("RBAC_MANAGE", {
+                  target_id: st.id,
+                  target_line_user_id: st.line_user_id,
+                  operation: "ROLE_UPDATED",
+                  new_role: roleSel.value,
+                  approval_limit: targetLimit,
+                  comment: "執行長透過戰情室更新職稱與單筆核准金額上限"
+                });
+                showToast(r.ok ? "✅ 權限已更新並寫入稽核紀錄！" : "權限更新失敗。");
+                loadRbacList();
+              } catch (e) {
+                showToast("連線失敗，請稍後再試。");
+                saveBtn.disabled = false;
+              }
             });
 
             deactBtn.addEventListener("click", async function () {
               deactBtn.disabled = true;
-              var r = await callGateway("RBAC_MANAGE", {
-                target_id: st.id,
-                target_line_user_id: st.line_user_id,
-                operation: "DEACTIVATED",
-                new_role: st.role,
-                approval_limit: 0,
-                comment: "執行長一鍵離職軟停權"
-              });
-              showToast(r.ok ? "🔒 已執行軟停權，該帳號 1 秒內即無法存取系統！" : "停權失敗（不可停權自己）。");
-              loadRbacList();
+              try {
+                var r = await callGateway("RBAC_MANAGE", {
+                  target_id: st.id,
+                  target_line_user_id: st.line_user_id,
+                  operation: "DEACTIVATED",
+                  new_role: st.role,
+                  approval_limit: 0,
+                  comment: "執行長一鍵離職軟停權"
+                });
+                showToast(r.ok ? "🔒 已執行軟停權，該帳號 1 秒內即無法存取系統！" : "停權失敗（不可停權自己）。");
+                loadRbacList();
+              } catch (e) {
+                showToast("連線失敗，請稍後再試。");
+                deactBtn.disabled = false;
+              }
             });
 
+            ctrl.appendChild(roleLbl);
             ctrl.appendChild(roleSel);
+            ctrl.appendChild(limitLbl);
             ctrl.appendChild(limitInp);
             ctrl.appendChild(saveBtn);
             ctrl.appendChild(deactBtn);
             row.appendChild(ctrl);
+
+            var limitHint = document.createElement("div");
+            limitHint.className = "card-desc";
+            limitHint.style.margin = "6px 0 0";
+            limitHint.textContent = "※ 單筆核准金額上限：一般員工／會計為 0 元、店長預設 20,000 元、執行長為無上限。";
+            row.appendChild(limitHint);
             dom.rbacListWrap.appendChild(row);
           });
         } catch (err) {
