@@ -1357,6 +1357,7 @@
 
       var state = {
         authorized: false,
+        tokenExpired: false,
         role: "STAFF",
         featuresConfig: { enable_clock_in: false, enable_multi_store_transfer: false },
         staffName: "",
@@ -1622,15 +1623,17 @@
         return taipei.getFullYear() + "-" + String(taipei.getMonth() + 1).padStart(2, "0") + "-" + String(taipei.getDate()).padStart(2, "0");
       }
 
-      function setAuthLocked(message, isError, allowRequest) {
+      function setAuthLocked(message, isError, allowRequest, isExpired) {
         state.authorized = false;
+        state.tokenExpired = Boolean(isExpired);
         dom.appShell.hidden = true;
         dom.authGate.hidden = false;
         dom.authSpinner.hidden = Boolean(isError);
         dom.authStatusText.textContent = message;
         dom.authStatusText.className = "auth-status-text" + (isError ? " is-error" : "");
+        dom.authRetryBtn.textContent = state.tokenExpired ? "🔄 重新登入 LINE 刷新憑證" : "重新驗證";
         dom.authRetryBtn.hidden = !isError;
-        dom.authRequestBtn.hidden = !(isError && allowRequest);
+        dom.authRequestBtn.hidden = !(isError && allowRequest && !state.tokenExpired);
       }
 
       function renderBottomNav(allowedTabs) {
@@ -1926,9 +1929,13 @@
             return;
           }
           var authRes = await postWebhook("AUTH_CHECK", {});
-          var ok = Boolean(authRes.ok && authRes.status !== 401 && authRes.status !== 403 && authRes.data && authRes.data.authorized === true);
+          if (authRes.status === 401) {
+            setAuthLocked("LINE 登入憑證已過期，請點擊下方「重新登入 LINE 刷新憑證」即可取得最新憑證進入系統。", true, false, true);
+            return;
+          }
+          var ok = Boolean(authRes.ok && authRes.status !== 403 && authRes.data && authRes.data.authorized === true);
           if (!ok) {
-            setAuthLocked("授權驗證未通過：您的帳號尚未列入三重創始店營運白名單。若是新加入成員，請點擊下方「申請開通權限」由執行長於 LINE 內一鍵核准。", true, true);
+            setAuthLocked("授權驗證未通過：您的帳號尚未列入三重創始店營運白名單。若是新加入成員，請點擊下方「申請開通權限」由執行長於 LINE 內一鍵核准。", true, true, false);
             return;
           }
           unlockApp(authRes.data);
@@ -2260,8 +2267,12 @@
         btnEl.textContent = "處理中...";
         try {
           var res = await postWebhook(cycleType, payloadObj);
-          if (res.status === 401 || res.status === 403) {
-            setAuthLocked("授權已變更、憑證過期或角色無此操作權限，系統已鎖定。請聯繫三重創始店店長確認。", true);
+          if (res.status === 401) {
+            setAuthLocked("LINE 登入憑證已過期，請點擊下方按鈕重新登入 LINE 刷新憑證。", true, false, true);
+            return;
+          }
+          if (res.status === 403) {
+            setAuthLocked("授權已變更或角色無此操作權限，系統已鎖定。請聯繫三重創始店店長確認。", true, false, false);
             return;
           }
           if (!res.ok) {
@@ -2283,7 +2294,14 @@
       }
 
       /* 事件綁定 */
-      dom.authRetryBtn.addEventListener("click", runAuthFlow);
+      dom.authRetryBtn.addEventListener("click", function () {
+        if (state.tokenExpired && typeof liff !== "undefined") {
+          try { if (liff.isLoggedIn()) liff.logout(); } catch (e) {}
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        runAuthFlow();
+      });
       dom.authRequestBtn.addEventListener("click", async function () {
         dom.authRequestBtn.disabled = true;
         dom.authRequestBtn.textContent = "申請傳送中...";
