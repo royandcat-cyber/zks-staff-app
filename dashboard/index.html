@@ -223,7 +223,7 @@
 
         <!-- 僅 CEO 可見：權限名單即時管理（軟停權，嚴禁刪除） -->
         <div id="z3-panel-rbac" hidden>
-          <p class="card-desc">僅執行長（CEO）可操作：調整成員角色、單筆核准上限，或一鍵「離職軟停權」（停權後 1 秒內強制鎖頁並寫入不可篡改稽核表，嚴禁硬刪除歷史紀錄）。</p>
+          <p class="card-desc">僅執行長可操作：調整成員職稱、單筆核准上限，或一鍵「離職軟停權」（停權後 1 秒內強制鎖頁並寫入不可篡改稽核表，嚴禁硬刪除歷史紀錄）。</p>
           <div style="margin-bottom:10px;">
             <button id="rbac-reload-btn" type="button" class="btn btn-amber">重新讀取權限名單</button>
           </div>
@@ -244,6 +244,10 @@
         STORE_CODE: "ZKS_001",
         TIMEOUT_MS: 25000
       };
+
+      var ROLE_LABELS = { CEO: "執行長", MANAGER: "店長", ACCOUNTANT: "會計", STAFF: "一般員工" };
+      var STATUS_LABELS = { ACTIVE: "啟用中", PENDING: "待審核", DEACTIVATED: "已停權" };
+      var RECON_LABELS = { PENDING: "待核銷", MATCHED: "已對帳", DISCREPANCY: "金額異常", RECONCILED: "已核銷", PAID: "已付款鎖定", VOID: "已作廢" };
 
       var state = {
         actualRole: "MANAGER",
@@ -362,7 +366,7 @@
         dom.toggleViewBtn.textContent = state.viewAsManager ? "切回執行長完整視角" : "模擬店長檢視";
         dom.z3RbacTabBtn.hidden = !isCeoView;
         if (!isCeoView && state.activeZ3 === "rbac") switchZ3("rev");
-        dom.roleBadge.textContent = isCeoView ? "執行長（CEO）" : (state.actualRole === "ACCOUNTANT" ? "會計（ACCOUNTANT）" : "店長作業視角（MANAGER）");
+        dom.roleBadge.textContent = isCeoView ? "執行長" : (state.actualRole === "ACCOUNTANT" ? "會計" : "店長作業視角");
       }
 
       function renderOverlaySvgChart(seriesA, seriesB) {
@@ -432,7 +436,7 @@
           title.textContent = "【" + (item.tag || item.alert_category) + "】";
           var tag = document.createElement("span");
           tag.className = "badge badge-red";
-          tag.textContent = "最低審核：" + (item.min_required_role || "CEO");
+          tag.textContent = "最低審核：" + (ROLE_LABELS[item.min_required_role] || "執行長");
           head.appendChild(title);
           head.appendChild(tag);
 
@@ -540,10 +544,11 @@
             var head = document.createElement("div");
             head.className = "approval-head";
             var nm = document.createElement("strong");
-            nm.textContent = (st.staff_name || "未命名成員") + "（" + st.role + "）";
+            nm.textContent = (st.staff_name || "未命名成員") + "（" + (ROLE_LABELS[st.role] || "一般員工") + "）";
             var stBadge = document.createElement("span");
-            stBadge.className = "badge " + (st.status === "ACTIVE" ? "badge-green" : "badge-red");
-            stBadge.textContent = st.status || (st.is_active ? "ACTIVE" : "PENDING");
+            var stCode = st.status || (st.is_active ? "ACTIVE" : "PENDING");
+            stBadge.className = "badge " + (stCode === "ACTIVE" ? "badge-green" : "badge-red");
+            stBadge.textContent = STATUS_LABELS[stCode] || "待審核";
             head.appendChild(nm);
             head.appendChild(stBadge);
             row.appendChild(head);
@@ -556,7 +561,7 @@
             ["STAFF", "MANAGER", "ACCOUNTANT", "CEO"].forEach(function (rk) {
               var opt = document.createElement("option");
               opt.value = rk;
-              opt.textContent = rk;
+              opt.textContent = ROLE_LABELS[rk] || rk;
               if (rk === st.role) opt.selected = true;
               roleSel.appendChild(opt);
             });
@@ -715,7 +720,7 @@
         } else {
           matches.forEach(function (m) {
             var tr = document.createElement("tr");
-            [m.po_number || "--", String(m.po_docs || 0), String(m.invoice_docs || 0), String(m.transfer_docs || 0), m.latest_reconciliation_status || "PENDING"].forEach(function (v) {
+            [m.po_number || "--", String(m.po_docs || 0), String(m.invoice_docs || 0), String(m.transfer_docs || 0), RECON_LABELS[m.latest_reconciliation_status] || "待核銷"].forEach(function (v) {
               var td = document.createElement("td");
               td.textContent = v;
               tr.appendChild(td);
