@@ -115,11 +115,11 @@
       text-align: left;
     }
 
-    /* 主容器（預留底部導覽列高度） */
+    /* 主容器（預留充足底部導覽列安全距離） */
     .app-shell {
       max-width: 600px;
       margin: 0 auto;
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      padding-bottom: calc(112px + env(safe-area-inset-bottom));
     }
 
     .app-header {
@@ -236,6 +236,7 @@
     }
 
     .subtab-bar::-webkit-scrollbar { display: none; }
+    .subtab-bar.is-wrap { flex-wrap: wrap; overflow-x: visible; }
 
     .subtab-btn {
       appearance: none;
@@ -1044,7 +1045,7 @@
 
       <!-- 分頁 6：📅 班表與人事中心（全體六角色可用；工讀生僅顯示本頁） -->
       <section id="panel-schedule" role="tabpanel" hidden>
-        <div class="subtab-bar" role="tablist">
+        <div class="subtab-bar is-wrap" role="tablist">
           <button id="schsub-cal-btn" type="button" class="subtab-btn is-active" data-schsub="cal">📆 月曆與任務</button>
           <button id="schsub-avail-btn" type="button" class="subtab-btn" data-schsub="avail">🙋 排休／PT填報</button>
           <button id="schsub-forms-btn" type="button" class="subtab-btn" data-schsub="forms">📝 表單與假情</button>
@@ -2646,7 +2647,18 @@
         });
       }
 
+      function showContainerLoading(containerEl, msg) {
+        while (containerEl && containerEl.firstChild) containerEl.removeChild(containerEl.firstChild);
+        if (!containerEl) return;
+        var box = document.createElement("div");
+        box.className = "status-banner is-info";
+        box.style.marginBottom = "0";
+        box.textContent = msg || "⏳ 資料載入中，請稍候...";
+        containerEl.appendChild(box);
+      }
+
       dom.historyFetchBtn.addEventListener("click", function () {
+        showContainerLoading(dom.historyListContainer, "⏳ 正在載入您的近 7 天上傳紀錄...");
         submitWithGuard(dom.historyFetchBtn, "🔄 載入我的近 7 天紀錄", "MY_SUBMISSIONS_LIST", {}, function (data) {
           renderHistoryRows(dom.historyListContainer, (data && data.history) || [], "近 7 天尚無您本人上傳之紀錄。", function () {
             dom.historyFetchBtn.click();
@@ -2656,6 +2668,7 @@
       });
 
       dom.transferHistoryFetchBtn.addEventListener("click", function () {
+        showContainerLoading(dom.transferHistoryListContainer, "⏳ 正在載入您的轉帳水單紀錄...");
         submitWithGuard(dom.transferHistoryFetchBtn, "🔄 載入我的轉帳紀錄", "MY_SUBMISSIONS_LIST", {}, function (data) {
           var all = (data && Array.isArray(data.history)) ? data.history : [];
           var transferOnly = all.filter(function (r) { return r && r.type_label === "轉帳水單"; });
@@ -3064,6 +3077,7 @@
 
       dom.schFetchBtn.addEventListener("click", function () {
         var m = dom.schMonthInp.value || getTaipeiDateString().slice(0, 7);
+        showContainerLoading(dom.schTodayTasks, "⏳ 正在同步月曆班表、假別額度與今日崗位任務...");
         submitWithGuard(dom.schFetchBtn, "🔄 載入班表與今日任務", "HR_CALENDAR_FETCH", { month: m }, function (data) {
           var b = (data && data.balances) || {};
           dom.balReqOff.textContent = String(b.required_off_days != null ? b.required_off_days : 8);
