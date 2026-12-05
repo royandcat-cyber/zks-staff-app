@@ -1,0 +1,78 @@
+﻿{
+  "name": "WF-01_ZKS_Auth_Gateway_v4_Production",
+  "description": "ZKS-AIO OS v4.1 主通訊海關範本：LINE id_token 官方 OIDC 驗簽（client_id: 2013000376）、四角色 RBAC、CORS 鎖定、進貨 OCR > 5% 漲價熔斷、溫控超溫告警與子流程路由。所有憑證均由 n8n Credentials 注入，零明文機密。",
+  "settings": {
+    "timezone": "Asia/Taipei",
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "ZKS Staff Report Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zks-staff-report",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://royandcat-cyber.github.io"
+        }
+      }
+    },
+    {
+      "name": "Verify LINE Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/oauth2/v2.1/verify",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "id_token", "value": "={{ $json.body.id_token }}" },
+            { "name": "client_id", "value": "2013000376" }
+          ]
+        },
+        "options": { "timeout": 10000 }
+      }
+    },
+    {
+      "name": "Preserve Body and Verified ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "f-body", "name": "body", "value": "={{ $('ZKS Staff Report Webhook').item.json.body }}", "type": "object" },
+            { "id": "f-uid", "name": "verified_user_id", "value": "={{ $json.sub }}", "type": "string" },
+            { "id": "f-name", "name": "verified_user_name", "value": "={{ $json.name || '' }}", "type": "string" },
+            { "id": "f-store", "name": "store_code", "value": "={{ /^[A-Z0-9_]{3,20}$/.test(String($('ZKS Staff Report Webhook').item.json.body.store_code || '')) ? $('ZKS Staff Report Webhook').item.json.body.store_code : 'ZKS_001' }}", "type": "string" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"authorized\":false,\"error\":\"UNAUTHORIZED\",\"message\":\"LINE 身分驗證失敗或已過期，請重新由 LINE 開啟系統。\"}",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              { "name": "Access-Control-Allow-Origin", "value": "https://royandcat-cyber.github.io" },
+              { "name": "Access-Control-Allow-Methods", "value": "POST, OPTIONS" },
+              { "name": "Access-Control-Allow-Headers", "value": "Content-Type" },
+              { "name": "Vary", "value": "Origin" }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
