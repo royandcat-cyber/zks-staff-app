@@ -29,8 +29,18 @@
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-size: 16px;
       line-height: 1.5;
     }
+    .btn, .input-ctrl, .select-ctrl { min-height: 44px; font-size: 15px; }
+    table.acct-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.acct-table th, table.acct-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    table.acct-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
+    table.acct-table tfoot td { font-weight: 800; border-top: 2px solid var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.06); }
+    table.acct-table th.num, table.acct-table td.num { text-align: right; }
+    details.acct-fold { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    details.acct-fold summary { cursor: pointer; font-weight: 800; font-size: 16px; color: var(--amber); list-style: none; }
+    details.acct-fold summary::-webkit-details-marker { display: none; }
     [hidden] { display: none !important; }
     .gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
     .gate-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; text-align: center; }
@@ -229,7 +239,7 @@
               <div id="z1-rev-sub" class="card-desc" style="margin:2px 0 0;">當期累積實收</div>
             </div>
             <div id="z1-prime-box" class="kpi-box">
-              <div class="kpi-label">Prime Cost（食材%＋人事%）</div>
+              <div class="kpi-label">主要成本率（食材%＋人事%）</div>
               <div id="z1-prime-val" class="kpi-num">--</div>
               <div id="z1-prime-sub" class="card-desc" style="margin:2px 0 0;">食材 -- ＋ 人事 --</div>
             </div>
@@ -249,9 +259,36 @@
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
               <h2 class="card-title" style="margin:0;">💰 即時損益快報（Daily Flash P&amp;L）</h2>
-              <span id="z1-flash-badge" class="badge badge-green">即時試算</span>
+              <div class="row-flex" style="gap:8px;">
+                <span id="z1-bonus-badge" class="badge badge-amber" hidden>🎁 團隊獎金池試算</span>
+                <span id="z1-flash-badge" class="badge badge-green">即時試算</span>
+              </div>
             </div>
-            <p id="z1-flash-desc" class="card-desc" style="margin:4px 0 0;">依實收淨額扣除 Prime Cost（食材＋人事）即時試算毛利餘額。</p>
+            <p id="z1-flash-desc" class="card-desc" style="margin:4px 0 0;">依實收淨額扣除主要成本（食材＋人事）即時試算毛利餘額。</p>
+            <p id="z1-goal-desc" class="card-desc" style="margin:6px 0 0;color:var(--amber);">🎯 每日必達營收與月底預估達標率計算中...</p>
+          </div>
+
+          <!-- 結構化會計報表折疊區（簡明 P&L ＋ 報廢原因排行） -->
+          <div class="grid-2-wide">
+            <details class="acct-fold" open>
+              <summary>📑 簡明損益表（P&amp;L 結構明細） ▾</summary>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table class="acct-table">
+                  <thead><tr><th>會計科目</th><th class="num">金額 (NT$)</th><th class="num">佔營收比</th></tr></thead>
+                  <tbody id="pnl-tbody"></tbody>
+                  <tfoot id="pnl-tfoot"></tfoot>
+                </table>
+              </div>
+            </details>
+            <details class="acct-fold">
+              <summary>🗑️ 報廢原因分類排行表（3% 紅線拆解） ▾</summary>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table class="acct-table">
+                  <thead><tr><th>報廢原因</th><th class="num">筆數</th><th class="num">預估報廢金額</th></tr></thead>
+                  <tbody id="waste-reason-tbody"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -305,10 +342,10 @@
         <!-- 時段人效 SPLH ＋ 菜單工程四象限（CEO / 店長 / 儲備幹部皆可看） -->
         <div class="grid-2-wide">
           <div class="card">
-            <h2 class="card-title">👥 時段人效 SPLH（每工時產值）</h2>
+            <h2 class="card-title">👥 時段人效 SPLH（每工時產值｜標準班別 16:30-01:30）</h2>
             <div class="table-wrap">
-              <table>
-                <thead><tr><th>時段</th><th>時段營收</th><th>總工時</th><th>SPLH 人效</th></tr></thead>
+              <table class="acct-table">
+                <thead><tr><th>時段</th><th class="num">時段營收</th><th class="num">總工時</th><th class="num">SPLH 人效</th></tr></thead>
                 <tbody id="splh-tbody"></tbody>
               </table>
             </div>
@@ -318,6 +355,17 @@
             <div id="menu-quad-grid" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;"></div>
           </div>
         </div>
+
+        <!-- 夥伴月度表現計分卡（僅 CEO / MANAGER 可見，儲備幹部嚴格隱藏） -->
+        <details id="scorecard-section" class="acct-fold" hidden>
+          <summary>🏅 夥伴月度表現計分卡（出勤／任務／交班貢獻） ▾</summary>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="acct-table">
+              <thead><tr><th>夥伴姓名</th><th>角色</th><th class="num">排班天數</th><th class="num">任務完成</th><th class="num">交班筆數</th><th class="num">綜合評分</th></tr></thead>
+              <tbody id="scorecard-tbody"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <!-- ================= 模組 2：🚨 審核任務中心（電腦版左圖右表並排） ================= -->
@@ -342,11 +390,37 @@
       <section id="mod-backoffice" class="grid" hidden>
         <div class="card">
           <div id="bo-tabs" class="tab-bar">
+            <button id="bo-settings-tab" type="button" class="tab-btn" data-bo="settings" hidden>⚙️ 門市營運與財務參數</button>
             <button type="button" class="tab-btn is-active" data-bo="sku">🥩 廠商、SKU與批次匯入</button>
             <button type="button" class="tab-btn" data-bo="bom">🍢 菜單BOM配方表</button>
+            <button id="bo-leave-tab" type="button" class="tab-btn" data-bo="leave" hidden>📅 夥伴休假額度設置</button>
+            <button id="bo-announce-tab" type="button" class="tab-btn" data-bo="announce" hidden>📢 總部公告與簽收</button>
             <button id="bo-payroll-tab" type="button" class="tab-btn" data-bo="payroll" hidden>💰 薪資單雙重審核</button>
             <button id="bo-match-tab" type="button" class="tab-btn" data-bo="match" hidden>🧾 三方對帳與CSV</button>
             <button id="bo-rbac-tab" type="button" class="tab-btn" data-bo="rbac" hidden>🛡️ 六角色權限名單</button>
+          </div>
+
+          <!-- 後台子頁 0：門市營運與財務參數（CEO / MANAGER） -->
+          <div id="bo-panel-settings" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">⚙️ 門市營運目標、紅線與三門冰箱溫控參數（ZKS_001）</div>
+              <div id="set-ceo-fin-row" class="row-flex" style="margin-bottom:10px;">
+                <label>月營收目標(NT$)：<input id="set-rev-target" class="input-ctrl" type="number" style="width:130px;"></label>
+                <label>月固定成本(NT$)：<input id="set-fixed-cost" class="input-ctrl" type="number" style="width:130px;"></label>
+                <label>主要成本紅線(%)：<input id="set-prime-redline" class="input-ctrl" type="number" style="width:90px;"></label>
+                <label>報廢紅線(%)：<input id="set-waste-redline" class="input-ctrl" type="number" step="0.1" style="width:90px;"></label>
+              </div>
+              <div class="row-flex" style="margin-bottom:10px;">
+                <label style="flex:1;min-width:240px;">🚫 86 停售／低庫存名單（逗號分隔）：<input id="set-86-list" class="input-ctrl" type="text" style="width:100%;" placeholder="例如：深海魷魚, 雞腿串"></label>
+                <label id="set-petty-wrap" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input id="set-petty-toggle" type="checkbox"> 啟用 SaaS 零用金獨立流水帳模組（ZKS_001 預設關閉）
+                </label>
+              </div>
+              <div class="row-flex">
+                <button id="set-reload-btn" type="button" class="btn">🔄 重新載入設定</button>
+                <button id="set-save-btn" type="button" class="btn btn-amber">💾 儲存門市參數</button>
+              </div>
+            </div>
           </div>
 
           <!-- 後台子頁 1：廠商、SKU 主檔表 ＋ 建議 D Excel 貼上批次匯入 -->
@@ -405,11 +479,11 @@
           <div id="bo-panel-payroll" hidden>
             <div class="kpi-box" style="margin-bottom:12px;">
               <div class="card-title">💰 建立／審核月薪資單（會計初審 → 執行長複審發放鎖定）</div>
-              <p class="card-desc">會計送出後為「已初審待執行長複審」，執行長送出或核准後正式發放，員工僅能於現場營運端查看本人薪資單。</p>
+              <p class="card-desc">會計送出後為「已初審待執行長複審」，執行長送出或核准後正式發放，夥伴僅能於現場營運端查看本人薪資單。</p>
               <div class="row-flex" style="margin-bottom:8px;">
                 <input id="pay-month" class="input-ctrl" type="month">
-                <input id="pay-uid" class="input-ctrl" type="text" placeholder="員工 LINE User ID">
-                <input id="pay-name" class="input-ctrl" type="text" placeholder="員工姓名">
+                <input id="pay-uid" class="input-ctrl" type="text" placeholder="夥伴 LINE User ID">
+                <input id="pay-name" class="input-ctrl" type="text" placeholder="夥伴姓名">
                 <input id="pay-base" class="input-ctrl" type="number" placeholder="本薪" style="width:100px;">
                 <input id="pay-ot" class="input-ctrl" type="number" placeholder="加班費" style="width:90px;">
                 <input id="pay-bonus" class="input-ctrl" type="number" placeholder="津貼獎金" style="width:90px;">
@@ -422,6 +496,44 @@
               <table>
                 <thead><tr><th>月份</th><th>姓名</th><th>本薪</th><th>加班/津貼</th><th>扣款</th><th>實發淨額</th><th>審核狀態</th></tr></thead>
                 <tbody id="bo-payroll-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 後台子頁 3B：夥伴應休與特休額度設置 -->
+          <div id="bo-panel-leave" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">📅 夥伴應休天數與特休額度設置</div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="leave-uid" class="input-ctrl" type="text" placeholder="夥伴 LINE User ID">
+                <input id="leave-name" class="input-ctrl" type="text" placeholder="夥伴姓名">
+                <input id="leave-month" class="input-ctrl" type="month">
+                <input id="leave-required-off" class="input-ctrl" type="number" value="8" placeholder="應休天數" style="width:110px;">
+                <input id="leave-annual-quota" class="input-ctrl" type="number" value="0" placeholder="特休總天數" style="width:110px;">
+                <button id="leave-save-btn" type="button" class="btn btn-amber">💾 儲存休假額度</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 後台子頁 3C：總部公告發佈與已讀簽收追蹤 -->
+          <div id="bo-panel-announce" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">📢 發佈總部強制公告（夥伴開啟九宮格主選單即顯示）</div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="ann-title" class="input-ctrl" type="text" placeholder="公告標題（例：本週深海魷魚盤點注意事項）" style="flex:1;min-width:220px;">
+                <select id="ann-priority" class="select-ctrl">
+                  <option value="URGENT">🔴 必讀簽收（URGENT）</option>
+                  <option value="NORMAL">📝 一般公告（NORMAL）</option>
+                </select>
+                <button id="ann-create-btn" type="button" class="btn btn-amber">📣 立即發佈公告</button>
+                <button id="ann-reload-btn" type="button" class="btn">🔄 重新整理</button>
+              </div>
+              <textarea id="ann-content" class="textarea-ctrl" placeholder="輸入完整公告內容..."></textarea>
+            </div>
+            <div class="table-wrap">
+              <table class="acct-table">
+                <thead><tr><th>標題</th><th>等級</th><th>已簽收人數</th><th>簽收夥伴名單</th></tr></thead>
+                <tbody id="bo-ann-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -443,7 +555,7 @@
           <!-- 後台子頁 5：六角色權限名單管理（僅 CEO） -->
           <div id="bo-panel-rbac" hidden>
             <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;">
-              <span class="card-desc" style="margin:0;">支援六角色：執行長／店長／儲備幹部／會計／一般員工／工讀生（工讀生僅顯示班表）；支援一鍵離職軟停權。</span>
+              <span class="card-desc" style="margin:0;">支援六角色：執行長／店長／儲備幹部／會計／門市夥伴／工讀生（工讀生僅顯示班表）；支援一鍵離職軟停權。</span>
               <button id="rbac-reload-btn" type="button" class="btn btn-amber">🔄 重新讀取權限名單</button>
             </div>
             <div id="rbac-list-wrap"></div>
@@ -494,7 +606,7 @@
         TIMEOUT_MS: 25000
       };
 
-      var ROLE_LABELS = { CEO: "執行長", MANAGER: "店長", TRAINEE_MANAGER: "儲備幹部", ACCOUNTANT: "會計", STAFF: "一般員工", PART_TIME: "工讀生" };
+      var ROLE_LABELS = { CEO: "執行長", MANAGER: "店長", TRAINEE_MANAGER: "儲備幹部", ACCOUNTANT: "會計", STAFF: "門市夥伴", PART_TIME: "工讀生" };
       var STATUS_LABELS = { ACTIVE: "啟用中", PENDING: "待審核", DEACTIVATED: "已停權" };
       var RECON_LABELS = { PENDING: "待核銷", MATCHED: "已對帳", DISCREPANCY: "金額異常", RECONCILED: "已核銷", PAID: "已付款鎖定", VOID: "已作廢" };
       var PAY_LABELS = { DRAFT: "草稿待會計初審", ACCOUNTANT_APPROVED: "會計已初審待執行長複審", CEO_RELEASED: "已核准發放", REJECTED: "已退回" };
@@ -548,6 +660,13 @@
         z1WasteSub: document.getElementById("z1-waste-sub"),
         z1FlashBadge: document.getElementById("z1-flash-badge"),
         z1FlashDesc: document.getElementById("z1-flash-desc"),
+        z1BonusBadge: document.getElementById("z1-bonus-badge"),
+        z1GoalDesc: document.getElementById("z1-goal-desc"),
+        pnlTbody: document.getElementById("pnl-tbody"),
+        pnlTfoot: document.getElementById("pnl-tfoot"),
+        wasteReasonTbody: document.getElementById("waste-reason-tbody"),
+        scorecardSection: document.getElementById("scorecard-section"),
+        scorecardTbody: document.getElementById("scorecard-tbody"),
         todayOpsGrid: document.getElementById("today-ops-grid"),
         overlayChartWrap: document.getElementById("overlay-chart-wrap"),
         channelTbody: document.getElementById("channel-tbody"),
@@ -558,9 +677,32 @@
         reviewFilterBar: document.getElementById("review-filter-bar"),
         approvalListWrap: document.getElementById("approval-list-wrap"),
         boTabs: document.getElementById("bo-tabs"),
+        boSettingsTab: document.getElementById("bo-settings-tab"),
+        boLeaveTab: document.getElementById("bo-leave-tab"),
+        boAnnounceTab: document.getElementById("bo-announce-tab"),
         boPayrollTab: document.getElementById("bo-payroll-tab"),
         boMatchTab: document.getElementById("bo-match-tab"),
         boRbacTab: document.getElementById("bo-rbac-tab"),
+        setRevTarget: document.getElementById("set-rev-target"),
+        setFixedCost: document.getElementById("set-fixed-cost"),
+        setPrimeRedline: document.getElementById("set-prime-redline"),
+        setWasteRedline: document.getElementById("set-waste-redline"),
+        set86List: document.getElementById("set-86-list"),
+        setPettyToggle: document.getElementById("set-petty-toggle"),
+        setReloadBtn: document.getElementById("set-reload-btn"),
+        setSaveBtn: document.getElementById("set-save-btn"),
+        leaveUid: document.getElementById("leave-uid"),
+        leaveName: document.getElementById("leave-name"),
+        leaveMonth: document.getElementById("leave-month"),
+        leaveRequiredOff: document.getElementById("leave-required-off"),
+        leaveAnnualQuota: document.getElementById("leave-annual-quota"),
+        leaveSaveBtn: document.getElementById("leave-save-btn"),
+        annTitle: document.getElementById("ann-title"),
+        annPriority: document.getElementById("ann-priority"),
+        annContent: document.getElementById("ann-content"),
+        annCreateBtn: document.getElementById("ann-create-btn"),
+        annReloadBtn: document.getElementById("ann-reload-btn"),
+        boAnnTbody: document.getElementById("bo-ann-tbody"),
         boBatchBox: document.getElementById("bo-batch-box"),
         boBomFormBox: document.getElementById("bo-bom-form-box"),
         boReloadMasterBtn: document.getElementById("bo-reload-master-btn"),
@@ -674,16 +816,20 @@
       }
 
       function switchBoTab(boKey) {
+        var canMgr = (state.actualRole === "CEO" || state.actualRole === "MANAGER");
         if (boKey === "rbac" && state.actualRole !== "CEO") boKey = "sku";
         if ((boKey === "payroll" || boKey === "match") && state.actualRole !== "CEO" && state.actualRole !== "ACCOUNTANT") boKey = "sku";
+        if ((boKey === "settings" || boKey === "leave" || boKey === "announce") && !canMgr) boKey = "sku";
         state.activeBo = boKey;
-        ["sku", "bom", "payroll", "match", "rbac"].forEach(function (k) {
+        ["settings", "sku", "bom", "leave", "announce", "payroll", "match", "rbac"].forEach(function (k) {
           var p = document.getElementById("bo-panel-" + k);
           if (p) p.hidden = (k !== boKey);
         });
         Array.prototype.forEach.call(dom.boTabs.querySelectorAll(".tab-btn"), function (b) {
           b.className = "tab-btn" + (b.getAttribute("data-bo") === boKey ? " is-active" : "");
         });
+        if (boKey === "settings" && canMgr) loadStoreSettings();
+        if (boKey === "announce" && canMgr) loadAnnouncements();
         if (boKey === "rbac" && state.actualRole === "CEO") loadRbacList();
         if (boKey === "payroll" && (state.actualRole === "CEO" || state.actualRole === "ACCOUNTANT")) loadPayrollTable();
       }
@@ -692,10 +838,12 @@
         var isCeoView = (state.actualRole === "CEO" && !state.viewAsManager);
         var isTrainee = (state.actualRole === "TRAINEE_MANAGER");
         var isAcc = (state.actualRole === "ACCOUNTANT");
+        var canMgr = (state.actualRole === "CEO" || state.actualRole === "MANAGER");
 
         dom.ceoKpiSection.hidden = !isCeoView;
         dom.ceoCompareSection.hidden = !isCeoView;
         dom.ceoRadarSection.hidden = !(isCeoView || isAcc);
+        if (dom.scorecardSection) dom.scorecardSection.hidden = !canMgr || isTrainee;
         dom.toggleViewBtn.hidden = (state.actualRole !== "CEO");
         dom.toggleViewBtn.textContent = state.viewAsManager ? "切回執行長完整視角" : "模擬店長檢視";
 
@@ -704,6 +852,13 @@
         dom.sideTimelineBtn.hidden = isTrainee;
         dom.mobTimelineBtn.hidden = isTrainee;
 
+        if (dom.boSettingsTab) dom.boSettingsTab.hidden = !canMgr;
+        var ceoFinRow = document.getElementById("set-ceo-fin-row");
+        var pettyWrap = document.getElementById("set-petty-wrap");
+        if (ceoFinRow) ceoFinRow.hidden = !isCeoView;
+        if (pettyWrap) pettyWrap.hidden = !isCeoView;
+        if (dom.boLeaveTab) dom.boLeaveTab.hidden = !canMgr;
+        if (dom.boAnnounceTab) dom.boAnnounceTab.hidden = !canMgr;
         dom.boBatchBox.hidden = isTrainee || isAcc;
         dom.boBomFormBox.hidden = isTrainee || isAcc;
         dom.boPayrollTab.hidden = !(isCeoView || isAcc);
@@ -948,9 +1103,76 @@
           dom.z1WasteSub.textContent = "待審任務 " + state.allPending.length + " 件";
 
           var estGrossRemain = Math.round((Number(prime.mtd_rev) || 0) * Math.max(0, 1 - (Number(prime.total_pct) || 0) / 100));
-          dom.z1FlashBadge.textContent = "預估 Prime 餘額 " + fmtCurrency(estGrossRemain);
+          dom.z1FlashBadge.textContent = "主要成本後餘額 " + fmtCurrency(estGrossRemain);
           dom.z1FlashBadge.className = "badge " + (prime.light === "RED" ? "badge-red" : "badge-green");
-          dom.z1FlashDesc.textContent = "當期實收 " + fmtCurrency(prime.mtd_rev) + "｜食材＋人事占比 " + prime.total_pct + "%｜扣除 Prime Cost 後餘額 " + fmtCurrency(estGrossRemain);
+          dom.z1FlashDesc.textContent = "當期實收 " + fmtCurrency(prime.mtd_rev) + "｜食材＋人事占比 " + prime.total_pct + "%｜扣除主要成本後餘額 " + fmtCurrency(estGrossRemain);
+
+          // 每日必達營收、月底預估達標率與團隊獎金池試算
+          var revTarget = Number((data && data.monthly_rev_target) || 600000);
+          var fixedCost = Number((data && data.monthly_fixed_cost) || 120000);
+          var nowTaipei = new Date(Date.now() + 8 * 3600000);
+          var daysInMonth = new Date(nowTaipei.getUTCFullYear(), nowTaipei.getUTCMonth() + 1, 0).getUTCDate();
+          var elapsedDays = Math.max(1, nowTaipei.getUTCDate());
+          var dailyMust = Math.round(revTarget / daysInMonth);
+          var projectedRev = Math.round(((Number(prime.mtd_rev) || 0) / elapsedDays) * daysInMonth);
+          var projPct = revTarget > 0 ? Math.round((projectedRev / revTarget) * 100) : 0;
+          if (dom.z1GoalDesc) {
+            dom.z1GoalDesc.textContent = "🎯 每日必達營收 " + fmtCurrency(dailyMust) + "（月目標 " + fmtCurrency(revTarget) + "）｜依目前均速月底預估 " + fmtCurrency(projectedRev) + "（達標率 " + projPct + "%）";
+          }
+          if (dom.z1BonusBadge) {
+            var bonusEligible = Number(prime.total_pct) <= 65 && (Number(prime.mtd_rev) >= revTarget || projPct >= 100);
+            var estBonus = bonusEligible ? Math.max(0, Math.round((estGrossRemain - fixedCost) * 0.1)) : 0;
+            dom.z1BonusBadge.hidden = !bonusEligible;
+            if (bonusEligible) dom.z1BonusBadge.textContent = "🎁 預估團隊獎金池 " + fmtCurrency(estBonus);
+          }
+
+          // 簡明損益表 P&L（含 tfoot 合計）
+          if (dom.pnlTbody && dom.pnlTfoot) {
+            clearNode(dom.pnlTbody);
+            clearNode(dom.pnlTfoot);
+            var revVal = Number(prime.mtd_rev) || 0;
+            var foodCost = Math.round(revVal * ((Number(prime.food_pct) || 0) / 100));
+            var laborCost = Math.round(revVal * ((Number(prime.labor_pct) || 0) / 100));
+            var netProfit = revVal - foodCost - laborCost - fixedCost;
+            [
+              { k: "營業實收淨額", v: revVal, p: "100.0%" },
+              { k: "(-) 食材進貨成本", v: -foodCost, p: (Number(prime.food_pct) || 0) + "%" },
+              { k: "(-) 門市人事成本", v: -laborCost, p: (Number(prime.labor_pct) || 0) + "%" },
+              { k: "(-) 月攤提固定費用", v: -fixedCost, p: revVal > 0 ? Math.round((fixedCost / revVal) * 1000) / 10 + "%" : "--" }
+            ].forEach(function (row) {
+              var tr = document.createElement("tr");
+              var tdK = document.createElement("td"); tdK.textContent = row.k;
+              var tdV = document.createElement("td"); tdV.className = "num"; tdV.textContent = fmtCurrency(row.v);
+              var tdP = document.createElement("td"); tdP.className = "num"; tdP.textContent = row.p;
+              tr.appendChild(tdK); tr.appendChild(tdV); tr.appendChild(tdP);
+              dom.pnlTbody.appendChild(tr);
+            });
+            var trF = document.createElement("tr");
+            var tfK = document.createElement("td"); tfK.textContent = "預估營業淨利（Net Profit）";
+            var tfV = document.createElement("td"); tfV.className = "num"; tfV.textContent = fmtCurrency(netProfit);
+            var tfP = document.createElement("td"); tfP.className = "num"; tfP.textContent = revVal > 0 ? (Math.round((netProfit / revVal) * 1000) / 10 + "%") : "--";
+            trF.appendChild(tfK); trF.appendChild(tfV); trF.appendChild(tfP);
+            dom.pnlTfoot.appendChild(trF);
+          }
+
+          // 報廢原因分類排行表
+          if (dom.wasteReasonTbody) {
+            clearNode(dom.wasteReasonTbody);
+            var wList = (data && Array.isArray(data.waste_reasons)) ? data.waste_reasons : [];
+            if (!wList.length) {
+              var trW = document.createElement("tr"); var tdW = document.createElement("td"); tdW.colSpan = 3; tdW.textContent = "✅ 本期尚無異常報廢原因紀錄。";
+              trW.appendChild(tdW); dom.wasteReasonTbody.appendChild(trW);
+            } else {
+              wList.forEach(function (w) {
+                var tr = document.createElement("tr");
+                var tdR = document.createElement("td"); tdR.textContent = w.reason || "未分類";
+                var tdC = document.createElement("td"); tdC.className = "num"; tdC.textContent = String(w.count || 0);
+                var tdA = document.createElement("td"); tdA.className = "num"; tdA.textContent = fmtCurrency(w.amount || 0);
+                tr.appendChild(tdR); tr.appendChild(tdC); tr.appendChild(tdA);
+                dom.wasteReasonTbody.appendChild(tr);
+              });
+            }
+          }
 
           var cmp = (data && data.compare) || { series_a: [0,0,0,0,0,0,0], series_b: [0,0,0,0,0,0,0] };
           renderOverlaySvgChart(cmp.series_a, cmp.series_b);
@@ -1001,19 +1223,20 @@
 
         // SPLH & Menu Quads（儲備幹部雙欄皆嚴格去敏不露金額）
         var splhRows = (data && data.splh) || [
-          { slot: "17:00 - 19:00", rev: 0, hrs: 0, val: 0 },
+          { slot: "16:30 - 19:00", rev: 0, hrs: 0, val: 0 },
           { slot: "19:00 - 21:00", rev: 0, hrs: 0, val: 0 },
           { slot: "21:00 - 23:00", rev: 0, hrs: 0, val: 0 },
-          { slot: "23:00 - 01:00", rev: 0, hrs: 0, val: 0 }
+          { slot: "23:00 - 01:30", rev: 0, hrs: 0, val: 0 }
         ];
         clearNode(dom.splhTbody);
         splhRows.forEach(function (r) {
           var tr = document.createElement("tr");
-          [r.slot, isTrainee ? "（見習去敏）" : fmtCurrency(r.rev), r.hrs + " 小時", isTrainee ? "（見習去敏）" : fmtCurrency(r.val)].forEach(function (v) {
-            var td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+          [r.slot, isTrainee ? "（見習去敏）" : fmtCurrency(r.rev), r.hrs + " 小時", isTrainee ? "（見習去敏）" : fmtCurrency(r.val)].forEach(function (v, idx) {
+            var td = document.createElement("td"); if (idx > 0) td.className = "num"; td.textContent = v; tr.appendChild(td);
           });
           dom.splhTbody.appendChild(tr);
         });
+        if ((state.actualRole === "CEO" || state.actualRole === "MANAGER") && !isTrainee) loadScorecard();
 
         var quads = (data && data.menu_quads) || [
           { title: "⭐ 明星（高銷量＋高毛利）", items: "深海魷魚、梅花豬肉串、嫩烤雞腿串" },
@@ -1082,6 +1305,60 @@
             dom.boBomTbody.appendChild(tr);
           });
         } catch (e) { showToast("載入後台主檔失敗。"); }
+      }
+
+      async function loadStoreSettings() {
+        try {
+          var res = await callGateway("STORE_SETTINGS_FETCH", {});
+          var cfg = (res.ok && res.data && (res.data.features_config || res.data)) || {};
+          if (dom.setRevTarget) dom.setRevTarget.value = cfg.monthly_rev_target || 600000;
+          if (dom.setFixedCost) dom.setFixedCost.value = cfg.monthly_fixed_cost || 120000;
+          if (dom.setPrimeRedline) dom.setPrimeRedline.value = cfg.prime_cost_redline_pct || 70;
+          if (dom.setWasteRedline) dom.setWasteRedline.value = cfg.waste_redline_pct || 3.0;
+          if (dom.set86List) dom.set86List.value = Array.isArray(cfg.sold_out_86_list) ? cfg.sold_out_86_list.join(", ") : "";
+          if (dom.setPettyToggle) dom.setPettyToggle.checked = Boolean(cfg.enable_petty_cash_ledger === true);
+        } catch (e) { showToast("載入門市設定失敗。"); }
+      }
+
+      async function loadAnnouncements() {
+        try {
+          var res = await callGateway("ANNOUNCEMENT_LIST", {});
+          if (!dom.boAnnTbody) return;
+          clearNode(dom.boAnnTbody);
+          var list = (res.ok && res.data && Array.isArray(res.data.announcements)) ? res.data.announcements : [];
+          if (!list.length) {
+            var trE = document.createElement("tr"); var tdE = document.createElement("td"); tdE.colSpan = 4; tdE.textContent = "目前尚無總部公告。";
+            trE.appendChild(tdE); dom.boAnnTbody.appendChild(trE); return;
+          }
+          list.forEach(function (a) {
+            var tr = document.createElement("tr");
+            var acks = Array.isArray(a.acked_by) ? a.acked_by : [];
+            [a.title || "", a.priority === "URGENT" ? "🔴 必讀" : "📝 一般", String(acks.length) + " 人", acks.map(function (x) { return x.name || x.user_id || ""; }).join("、") || "尚無人簽收"].forEach(function (v, idx) {
+              var td = document.createElement("td"); if (idx === 2) td.className = "num"; td.textContent = v; tr.appendChild(td);
+            });
+            dom.boAnnTbody.appendChild(tr);
+          });
+        } catch (e) { showToast("載入公告列表失敗。"); }
+      }
+
+      async function loadScorecard() {
+        if (!dom.scorecardTbody || state.actualRole === "TRAINEE_MANAGER") return;
+        try {
+          var res = await callGateway("STAFF_SCORECARD_FETCH", { target_month: new Date(Date.now()+8*3600000).toISOString().slice(0,7) });
+          clearNode(dom.scorecardTbody);
+          var rows = (res.ok && res.data && Array.isArray(res.data.scorecard)) ? res.data.scorecard : [];
+          if (!rows.length) {
+            var trE = document.createElement("tr"); var tdE = document.createElement("td"); tdE.colSpan = 6; tdE.textContent = "本月尚無夥伴計分卡數據。";
+            trE.appendChild(tdE); dom.scorecardTbody.appendChild(trE); return;
+          }
+          rows.forEach(function (r) {
+            var tr = document.createElement("tr");
+            [r.staff_name || "夥伴", ROLE_LABELS[r.role] || r.role || "門市夥伴", String(r.shift_days || 0), String(r.tasks_done || 0), String(r.logbook_count || 0), String(r.score || 0) + " 分"].forEach(function (v, idx) {
+              var td = document.createElement("td"); if (idx >= 2) td.className = "num"; td.textContent = v; tr.appendChild(td);
+            });
+            dom.scorecardTbody.appendChild(tr);
+          });
+        } catch (e) { /* 靜默略過 */ }
       }
 
       async function loadPayrollTable() {
@@ -1333,7 +1610,7 @@
       });
 
       dom.paySaveBtn.addEventListener("click", async function () {
-        if (!dom.payUid.value.trim() || !dom.payName.value.trim()) { showToast("請填寫員工 LINE User ID 與姓名。"); return; }
+        if (!dom.payUid.value.trim() || !dom.payName.value.trim()) { showToast("請填寫夥伴 LINE User ID 與姓名。"); return; }
         dom.paySaveBtn.disabled = true;
         try {
           var r = await callGateway("PAYROLL_UPSERT_REVIEW", {
@@ -1349,6 +1626,58 @@
           else { showToast("薪資單儲存失敗，請確認會計／執行長權限。"); }
         } catch (e) { showToast("連線失敗，請稍後再試。"); }
         finally { dom.paySaveBtn.disabled = false; }
+      });
+
+      if (dom.setReloadBtn) dom.setReloadBtn.addEventListener("click", loadStoreSettings);
+      if (dom.setSaveBtn) dom.setSaveBtn.addEventListener("click", async function () {
+        dom.setSaveBtn.disabled = true;
+        try {
+          var list86 = (dom.set86List ? dom.set86List.value : "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+          var r = await callGateway("STORE_SETTINGS_SAVE", {
+            monthly_rev_target: Number(dom.setRevTarget.value) || 600000,
+            monthly_fixed_cost: Number(dom.setFixedCost.value) || 120000,
+            prime_cost_redline_pct: Number(dom.setPrimeRedline.value) || 70,
+            waste_redline_pct: Number(dom.setWasteRedline.value) || 3.0,
+            sold_out_86_list: list86,
+            enable_petty_cash_ledger: Boolean(dom.setPettyToggle && dom.setPettyToggle.checked)
+          });
+          if (r.ok) showToast("✅ 門市營運與財務參數已儲存生效！");
+          else showToast("儲存門市參數失敗，請確認執行長或店長權限。");
+        } catch (e) { showToast("連線失敗，請稍後再試。"); }
+        finally { dom.setSaveBtn.disabled = false; }
+      });
+
+      if (dom.leaveSaveBtn) dom.leaveSaveBtn.addEventListener("click", async function () {
+        if (!dom.leaveUid.value.trim() || !dom.leaveName.value.trim()) { showToast("請填寫夥伴 LINE User ID 與姓名。"); return; }
+        dom.leaveSaveBtn.disabled = true;
+        try {
+          var r = await callGateway("LEAVE_BALANCE_UPSERT", {
+            target_user_id: dom.leaveUid.value.trim(),
+            staff_name: dom.leaveName.value.trim(),
+            balance_month: dom.leaveMonth.value || new Date(Date.now()+8*3600000).toISOString().slice(0,7),
+            required_off_days: Number(dom.leaveRequiredOff.value) || 8,
+            annual_leave_quota: Number(dom.leaveAnnualQuota.value) || 0
+          });
+          if (r.ok) showToast("✅ 已儲存夥伴應休與特休額度！");
+          else showToast("儲存休假額度失敗。");
+        } catch (e) { showToast("連線失敗，請稍後再試。"); }
+        finally { dom.leaveSaveBtn.disabled = false; }
+      });
+
+      if (dom.annReloadBtn) dom.annReloadBtn.addEventListener("click", loadAnnouncements);
+      if (dom.annCreateBtn) dom.annCreateBtn.addEventListener("click", async function () {
+        if (!dom.annTitle.value.trim() || !dom.annContent.value.trim()) { showToast("請填寫公告標題與內容。"); return; }
+        dom.annCreateBtn.disabled = true;
+        try {
+          var r = await callGateway("ANNOUNCEMENT_CREATE", {
+            title: dom.annTitle.value.trim(),
+            priority: dom.annPriority ? dom.annPriority.value : "URGENT",
+            content: dom.annContent.value.trim()
+          });
+          if (r.ok) { showToast("✅ 總部公告已發佈！"); dom.annTitle.value = ""; dom.annContent.value = ""; loadAnnouncements(); }
+          else showToast("發佈公告失敗。");
+        } catch (e) { showToast("連線失敗，請稍後再試。"); }
+        finally { dom.annCreateBtn.disabled = false; }
       });
 
       function sanitizeCsvFormula(csvStr) {
