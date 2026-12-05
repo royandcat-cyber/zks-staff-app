@@ -78,6 +78,7 @@
     body.is-mobile-view .review-split { grid-template-columns: 1fr; }
     body.is-mobile-view .kpi-num { font-size: 18px; }
     @media (max-width: 1023px) {
+      #layout-toggle-btn { display: none !important; }
       body:not(.is-desktop-view) .layout { display: block; }
       body:not(.is-desktop-view) .sidebar { display: none; }
       body:not(.is-desktop-view) .mobile-nav { display: flex; }
@@ -865,7 +866,7 @@
           actRow.className = "row-flex";
           var commentInp = document.createElement("input");
           commentInp.type = "text"; commentInp.className = "input-ctrl"; commentInp.style.flex = "1";
-          commentInp.placeholder = "審核說明／退回原因（駁回與退回必填）";
+          commentInp.placeholder = "審核說明（駁回必填）";
 
           var okBtn = document.createElement("button");
           okBtn.type = "button"; okBtn.className = "btn btn-green";
@@ -1162,6 +1163,8 @@
 
       async function loadActivityTimeline() {
         clearNode(dom.tlListWrap);
+        var ld = document.createElement("div"); ld.className = "timeline-row"; ld.textContent = "⏳ 正在載入全員執行歷程...";
+        dom.tlListWrap.appendChild(ld);
         try {
           var res = await callGateway("ACTIVITY_TIMELINE_FETCH", {
             actor_name: dom.tlActor.value,
@@ -1170,6 +1173,7 @@
             category: dom.tlCat.value,
             keyword: dom.tlKw.value.trim()
           });
+          clearNode(dom.tlListWrap);
           if (!res.ok || !res.data) return;
           var prevActor = dom.tlActor.value;
           if (Array.isArray(res.data.actors) && dom.tlActor.options.length <= 1) {
@@ -1244,6 +1248,10 @@
         bootDashboard();
       });
       dom.layoutToggleBtn.addEventListener("click", function () {
+        if (window.innerWidth < 1024) {
+          showToast("目前為手機／窄視窗尺寸，已自動套用最佳化手機排版。");
+          return;
+        }
         state.forceMobile = !state.forceMobile;
         document.body.classList.toggle("is-mobile-view", state.forceMobile);
         document.body.classList.toggle("is-desktop-view", !state.forceMobile);
