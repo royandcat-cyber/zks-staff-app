@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#121417">
-  <title>ZKS-AIO OS｜準烤生台式串烤 營運終端</title>
+  <title>ZKS-AIO OS｜準烤生台式串烤 現場營運端</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
@@ -460,7 +460,7 @@
     <div class="auth-card">
       <div class="brand-badge">ZKS-AIO OS｜三重創始店</div>
       <h1 class="auth-title">準烤生台式串烤</h1>
-      <p class="auth-subtitle">自有 ERP 與營運終端（ZKS_001）</p>
+      <p class="auth-subtitle">現場營運端（三重創始店｜ZKS_001）</p>
       <div id="auth-spinner" class="spinner" aria-hidden="true"></div>
       <p id="auth-status-text" class="auth-status-text">正在連線 LINE 並驗證白名單與角色權限...</p>
       <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -475,7 +475,7 @@
     <header class="app-header">
       <div class="header-brand">
         <span class="header-brand-title">準烤生台式串烤</span>
-        <span class="header-brand-sub">三重創始店｜ZKS_001</span>
+        <span class="header-brand-sub">三重創始店｜現場營運端</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
         <button id="header-history-btn" type="button" class="subtab-btn" style="min-height:34px;padding:4px 10px;">🕒 紀錄</button>
@@ -499,15 +499,15 @@
       <section id="panel-ocr" role="tabpanel">
         <div class="subtab-bar" role="tablist">
           <button id="ocrsub-scan-btn" type="button" class="subtab-btn is-active" data-ocrsub="scan">📷 拍攝單據</button>
-          <button id="ocrsub-master-btn" type="button" class="subtab-btn" data-ocrsub="master">🏢 廠商與品項</button>
           <button id="ocrsub-po-btn" type="button" class="subtab-btn" data-ocrsub="po">🛒 廠商叫貨</button>
           <button id="ocrsub-history-btn" type="button" class="subtab-btn" data-ocrsub="history">🕒 我的紀錄</button>
+          <button id="ocrsub-master-btn" type="button" class="subtab-btn" data-ocrsub="master">🏢 廠商與品項</button>
         </div>
 
         <div id="ocrpanel-scan">
         <div class="card">
-          <h2 class="section-title">單據拍攝與動態成本入庫</h2>
-          <p class="section-desc">自動壓縮影像後由後端獨立付費 Gemini API 辨識入庫；進貨漲幅超過 5% 將即時推播預警執行長並同步更新單品成本。</p>
+          <h2 class="section-title">拍攝單據上傳</h2>
+          <p class="section-desc">請先選取單據類型，再拍照或選擇清晰單據圖片上傳即可。</p>
 
           <div class="field-group">
             <label class="field-label" for="ocr-voucher-type">單據類型</label>
@@ -1038,7 +1038,249 @@
           <div class="status-banner is-info">
             Prime Cost 紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差將於 Phase 4 完整串接戰情儀表板。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=430" hidden>前往執行長戰情審核中心</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=500" hidden>前往戰情儀表板與審核中心</a>
+        </div>
+      </section>
+
+      <!-- 分頁 6：📅 班表與人事中心（全體六角色可用；工讀生僅顯示本頁） -->
+      <section id="panel-schedule" role="tabpanel" hidden>
+        <div class="subtab-bar" role="tablist">
+          <button id="schsub-cal-btn" type="button" class="subtab-btn is-active" data-schsub="cal">📆 月曆與任務</button>
+          <button id="schsub-avail-btn" type="button" class="subtab-btn" data-schsub="avail">🙋 排休／PT填報</button>
+          <button id="schsub-forms-btn" type="button" class="subtab-btn" data-schsub="forms">📝 表單與假情</button>
+          <button id="schsub-payroll-btn" type="button" class="subtab-btn" data-schsub="payroll">💰 我的薪資單</button>
+          <button id="schsub-mgr-btn" type="button" class="subtab-btn" data-schsub="mgr" hidden>🗓️ 門市排班</button>
+        </div>
+
+        <!-- 班表子頁 1：月曆班表、假別額度與今日崗位任務視覺化看板 -->
+        <div id="schpanel-cal">
+          <div class="card">
+            <div class="item-head">
+              <div>
+                <h2 class="section-title">📆 我的月曆班表與假別統計</h2>
+                <p class="section-desc" style="margin-bottom:0;">每晚 20:00 系統將自動透過 LINE 提醒隔天上班時段、崗位或排休。</p>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:10px;margin-bottom:10px;">
+              <input id="sch-month-inp" class="input-control" type="month">
+              <button id="sch-fetch-btn" type="button" class="btn btn-outline-amber">🔄 載入班表與今日任務</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="mini-field"><div class="mini-label">本月應休（天）</div><div id="bal-req-off" class="item-name">--</div></div>
+              <div class="mini-field"><div class="mini-label">尚未休假（天）</div><div id="bal-rem-off" class="item-name">--</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="mini-field"><div class="mini-label">本月超休（天）</div><div id="bal-over-off" class="item-name">--</div></div>
+              <div class="mini-field"><div class="mini-label">特休剩餘（天）</div><div id="bal-annual" class="item-name" style="color:var(--amber);">--</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🗓️ 本月行事曆班表</h2>
+            <div id="sch-calendar-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🎯 今日當班崗位與每日任務責任看板</h2>
+            <p class="section-desc">清楚顯示今日門市各崗位人員與負責任務；完成任務後可直接點擊標記完成。</p>
+            <div id="sch-today-stations" style="margin-bottom:10px;"></div>
+            <div id="sch-today-tasks"></div>
+          </div>
+        </div>
+
+        <!-- 班表子頁 2：20→23→26→28 每月排班節點與休假／PT可上班填報 -->
+        <div id="schpanel-avail" hidden>
+          <div class="card">
+            <h2 class="section-title">⏰ 每月排班黃金時間節點</h2>
+            <div class="status-banner is-info" style="margin-bottom:10px;">
+              ① 20號提醒開跑 → ② 23號前填完休假／PT時段 → ③ 26號前店長完成排班 → ④ 28號前執行長審核發佈
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="avail-date">下月指定日期</label>
+                <input id="avail-date" class="input-control" type="date">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="avail-type">填報類型</label>
+                <select id="avail-type" class="select-control">
+                  <option value="DAY_OFF">正職指定休假</option>
+                  <option value="PT_AVAILABLE">工讀生（PT）可上班時段</option>
+                  <option value="PT_UNAVAILABLE">工讀生（PT）不可排班</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="avail-slot">可上班時段（PT 填寫）</label>
+                <input id="avail-slot" class="input-control" type="text" placeholder="例如：17:00-23:00 或全天可">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="avail-notes">備註說明（選填）</label>
+                <input id="avail-notes" class="input-control" type="text" placeholder="例如：家中有事、學校考試">
+              </div>
+            </div>
+            <button id="avail-submit-btn" type="button" class="btn btn-primary">送出下月排休／可上班填報</button>
+          </div>
+        </div>
+
+        <!-- 班表子頁 3：4 大電子表單申請與年度假情統計 -->
+        <div id="schpanel-forms" hidden>
+          <div class="card">
+            <h2 class="section-title">📊 年度假情與出勤統計</h2>
+            <div class="grid-3">
+              <div class="mini-field"><div class="mini-label">補休假（時）</div><div id="stat-comp" class="item-name">0</div></div>
+              <div class="mini-field"><div class="mini-label">病假（時）</div><div id="stat-sick" class="item-name">0</div></div>
+              <div class="mini-field"><div class="mini-label">生理假（時）</div><div id="stat-mens" class="item-name">0</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="mini-field"><div class="mini-label">事假（時）</div><div id="stat-pers" class="item-name">0</div></div>
+              <div class="mini-field"><div class="mini-label">年度遲到（分）</div><div id="stat-late" class="item-name" style="color:var(--danger);">0</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">📝 電子表單申請（自動分層簽核）</h2>
+            <p class="section-desc">員工／儲備幹部／工讀生送出後由店長一審並轉執行長覆核；會計與店長表單獨立直屬執行長審核。</p>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="hrf-type">表單種類</label>
+                <select id="hrf-type" class="select-control">
+                  <option value="LEAVE">請假單</option>
+                  <option value="OVERTIME">加班單</option>
+                  <option value="BUSINESS_TRIP">公出差旅單</option>
+                  <option value="FORGOT_CLOCK">忘刷申請單</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hrf-subtype">假別（請假單選填）</label>
+                <select id="hrf-subtype" class="select-control">
+                  <option value="ANNUAL">特休</option>
+                  <option value="COMP_OFF">補休假</option>
+                  <option value="SICK">病假</option>
+                  <option value="MENSTRUAL">生理假</option>
+                  <option value="PERSONAL">事假</option>
+                  <option value="OFFICIAL">公假</option>
+                  <option value="NONE">非請假表單</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="hrf-date">日期</label>
+                <input id="hrf-date" class="input-control" type="date">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hrf-hours">時數（小時）</label>
+                <input id="hrf-hours" class="input-control" type="number" min="0" step="0.5" value="8">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="hrf-start">開始時間／忘刷時間</label>
+                <input id="hrf-start" class="input-control" type="text" placeholder="例如：17:00">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hrf-end">結束時間（選填）</label>
+                <input id="hrf-end" class="input-control" type="text" placeholder="例如：21:00">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="hrf-extra">加班方式／忘刷類型</label>
+                <select id="hrf-extra" class="select-control">
+                  <option value="PAY">加班費（1.34/1.67倍）</option>
+                  <option value="COMP_OFF">加班轉補休</option>
+                  <option value="CLOCK_IN">補登上班忘刷</option>
+                  <option value="CLOCK_OUT">補登下班忘刷</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="hrf-loc">公出地點／預估費（選填）</label>
+                <input id="hrf-loc" class="input-control" type="text" placeholder="例如：三重批發市場">
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="hrf-reason">申請事由（必填）</label>
+              <textarea id="hrf-reason" class="textarea-control" placeholder="請簡述申請原因"></textarea>
+            </div>
+            <button id="hrf-submit-btn" type="button" class="btn btn-primary">送出表單申請</button>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">📋 我的近期表單簽核進度</h2>
+            <div id="hrf-my-list"></div>
+          </div>
+        </div>
+
+        <!-- 班表子頁 4：我的薪資單（嚴格隔離僅看本人，須會計初審＋執行長複審發放） -->
+        <div id="schpanel-payroll" hidden>
+          <div class="card">
+            <h2 class="section-title">💰 我的月薪資單（雙重審核發放）</h2>
+            <p class="section-desc">僅顯示您本人經「會計初審 ＋ 執行長複審」正式發放之薪資明細，嚴格隔離他人資料。</p>
+            <button id="payroll-fetch-btn" type="button" class="btn btn-outline-amber" style="margin-bottom:12px;">🔄 載入我的薪資單</button>
+            <div id="payroll-my-list"></div>
+          </div>
+        </div>
+
+        <!-- 班表子頁 5：門市排班與崗位任務分配（僅店長／執行長可見，送執行長審核） -->
+        <div id="schpanel-mgr" hidden>
+          <div class="card">
+            <h2 class="section-title">📋 全體人員下月休假與 PT 可上班彙整</h2>
+            <p class="section-desc">對照 23 號收單之指定休假與 PT 可上班時段進行排班，並於 26 號前送交執行長審核。</p>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <input id="mgr-mat-month" class="input-control" type="month">
+              <button id="mgr-mat-fetch-btn" type="button" class="btn btn-outline-amber">🔄 載入休假／PT彙整表</button>
+            </div>
+            <div id="mgr-avail-matrix"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🗓️ 安排班表、崗位與每日任務（送執行長審核）</h2>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="mgr-sch-staff">排班人員</label>
+                <select id="mgr-sch-staff" class="select-control">
+                  <option value="">請先載入上方人員名單</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="mgr-sch-date">排班日期</label>
+                <input id="mgr-sch-date" class="input-control" type="date">
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="mgr-sch-off">班別</label>
+                <select id="mgr-sch-off" class="select-control">
+                  <option value="WORK">上班</option>
+                  <option value="OFF">排休</option>
+                </select>
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="mgr-sch-start">上班時</label>
+                <input id="mgr-sch-start" class="input-control" type="number" min="0" max="23" value="17">
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="mgr-sch-end">下班時</label>
+                <input id="mgr-sch-end" class="input-control" type="number" min="1" max="30" value="25">
+              </div>
+            </div>
+            <div class="field-group" style="margin-top:10px;">
+              <label class="field-label" for="mgr-sch-station">當班主崗位分配</label>
+              <select id="mgr-sch-station" class="select-control">
+                <option value="串烤台主烤（非炭火）">串烤台主烤（非炭火）</option>
+                <option value="油鍋先炸區">油鍋先炸區</option>
+                <option value="櫃檯收銀與外帶打包">櫃檯收銀與外帶打包</option>
+                <option value="內場備料與補貨">內場備料與補貨</option>
+                <option value="清潔與溫控巡檢">清潔與溫控巡檢</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="mgr-sch-task">指派當日落實任務（顯示於視覺化任務看板）</label>
+              <input id="mgr-sch-task" class="input-control" type="text" placeholder="例如：開店前冰箱溫控登錄＋深海魷魚備置">
+            </div>
+            <button id="mgr-sch-submit-btn" type="button" class="btn btn-primary">📤 儲存班表與任務（送執行長審核）</button>
+          </div>
         </div>
       </section>
     </main>
@@ -1065,21 +1307,26 @@
       var ROLE_LABELS = Object.freeze({
         CEO: "執行長",
         MANAGER: "店長",
+        TRAINEE_MANAGER: "儲備幹部",
+        ACCOUNTANT: "會計",
         STAFF: "一般員工",
-        ACCOUNTANT: "會計"
+        PART_TIME: "工讀生"
       });
 
       var ROLE_TABS = Object.freeze({
-        CEO: ["ocr", "daily", "ops", "transfer", "dashboard"],
-        MANAGER: ["ocr", "daily", "ops", "dashboard"],
-        STAFF: ["ocr", "daily", "ops"],
-        ACCOUNTANT: ["transfer", "ocr"]
+        CEO: ["ocr", "daily", "ops", "schedule", "transfer", "dashboard"],
+        MANAGER: ["ocr", "daily", "ops", "schedule", "dashboard"],
+        TRAINEE_MANAGER: ["ocr", "daily", "ops", "schedule", "dashboard"],
+        ACCOUNTANT: ["transfer", "ocr", "schedule", "dashboard"],
+        STAFF: ["ocr", "daily", "ops", "schedule"],
+        PART_TIME: ["schedule"]
       });
 
       var TAB_META = Object.freeze({
         ocr: { icon: "📄", label: "單據" },
         daily: { icon: "❄️", label: "溫控" },
         ops: { icon: "📦", label: "作業" },
+        schedule: { icon: "📅", label: "班表" },
         transfer: { icon: "💸", label: "轉帳" },
         dashboard: { icon: "📊", label: "戰情" }
       });
@@ -1170,9 +1417,63 @@
           ocr: document.getElementById("panel-ocr"),
           daily: document.getElementById("panel-daily"),
           ops: document.getElementById("panel-ops"),
+          schedule: document.getElementById("panel-schedule"),
           transfer: document.getElementById("panel-transfer"),
           dashboard: document.getElementById("panel-dashboard")
         },
+        schsubCalBtn: document.getElementById("schsub-cal-btn"),
+        schsubAvailBtn: document.getElementById("schsub-avail-btn"),
+        schsubFormsBtn: document.getElementById("schsub-forms-btn"),
+        schsubPayrollBtn: document.getElementById("schsub-payroll-btn"),
+        schsubMgrBtn: document.getElementById("schsub-mgr-btn"),
+        schpanelCal: document.getElementById("schpanel-cal"),
+        schpanelAvail: document.getElementById("schpanel-avail"),
+        schpanelForms: document.getElementById("schpanel-forms"),
+        schpanelPayroll: document.getElementById("schpanel-payroll"),
+        schpanelMgr: document.getElementById("schpanel-mgr"),
+        schMonthInp: document.getElementById("sch-month-inp"),
+        schFetchBtn: document.getElementById("sch-fetch-btn"),
+        balReqOff: document.getElementById("bal-req-off"),
+        balRemOff: document.getElementById("bal-rem-off"),
+        balOverOff: document.getElementById("bal-over-off"),
+        balAnnual: document.getElementById("bal-annual"),
+        schCalendarGrid: document.getElementById("sch-calendar-grid"),
+        schTodayStations: document.getElementById("sch-today-stations"),
+        schTodayTasks: document.getElementById("sch-today-tasks"),
+        availDate: document.getElementById("avail-date"),
+        availType: document.getElementById("avail-type"),
+        availSlot: document.getElementById("avail-slot"),
+        availNotes: document.getElementById("avail-notes"),
+        availSubmitBtn: document.getElementById("avail-submit-btn"),
+        statComp: document.getElementById("stat-comp"),
+        statSick: document.getElementById("stat-sick"),
+        statMens: document.getElementById("stat-mens"),
+        statPers: document.getElementById("stat-pers"),
+        statLate: document.getElementById("stat-late"),
+        hrfType: document.getElementById("hrf-type"),
+        hrfSubtype: document.getElementById("hrf-subtype"),
+        hrfDate: document.getElementById("hrf-date"),
+        hrfHours: document.getElementById("hrf-hours"),
+        hrfStart: document.getElementById("hrf-start"),
+        hrfEnd: document.getElementById("hrf-end"),
+        hrfExtra: document.getElementById("hrf-extra"),
+        hrfLoc: document.getElementById("hrf-loc"),
+        hrfReason: document.getElementById("hrf-reason"),
+        hrfSubmitBtn: document.getElementById("hrf-submit-btn"),
+        hrfMyList: document.getElementById("hrf-my-list"),
+        payrollFetchBtn: document.getElementById("payroll-fetch-btn"),
+        payrollMyList: document.getElementById("payroll-my-list"),
+        mgrMatMonth: document.getElementById("mgr-mat-month"),
+        mgrMatFetchBtn: document.getElementById("mgr-mat-fetch-btn"),
+        mgrAvailMatrix: document.getElementById("mgr-avail-matrix"),
+        mgrSchStaff: document.getElementById("mgr-sch-staff"),
+        mgrSchDate: document.getElementById("mgr-sch-date"),
+        mgrSchOff: document.getElementById("mgr-sch-off"),
+        mgrSchStart: document.getElementById("mgr-sch-start"),
+        mgrSchEnd: document.getElementById("mgr-sch-end"),
+        mgrSchStation: document.getElementById("mgr-sch-station"),
+        mgrSchTask: document.getElementById("mgr-sch-task"),
+        mgrSchSubmitBtn: document.getElementById("mgr-sch-submit-btn"),
         ocrsubScanBtn: document.getElementById("ocrsub-scan-btn"),
         ocrsubMasterBtn: document.getElementById("ocrsub-master-btn"),
         ocrsubPoBtn: document.getElementById("ocrsub-po-btn"),
@@ -1547,14 +1848,23 @@
         dom.saasClockinBar.hidden = !(state.featuresConfig && state.featuresConfig.enable_clock_in === true);
 
         if (state.role === "CEO") {
-          dom.dashboardRoleDesc.textContent = "執行長全權檢視：可進入完整戰情儀表板查看 Prime Cost 燈號、雙日曆對比、菜單工程矩陣與 30% 待審清單。";
+          dom.dashboardRoleDesc.textContent = "執行長全權檢視：支援電腦寬螢幕與手機切換版，含戰情總覽、AI 單據左圖右表雙重覆核、後台 SKU/BOM 與全員執行歷程。";
           dom.openDashboardLink.hidden = false;
         } else if (state.role === "MANAGER") {
-          dom.dashboardRoleDesc.textContent = "店長分級檢視：可檢視三重創始店營運指標與現場異常清單。";
+          dom.dashboardRoleDesc.textContent = "店長去敏檢視：可進入戰情儀表板審核 AI 單據與員工表單、檢視今日作業與進銷存。";
+          dom.openDashboardLink.hidden = false;
+        } else if (state.role === "TRAINEE_MANAGER") {
+          dom.dashboardRoleDesc.textContent = "儲備幹部見習視角：可觀摩今日現場作業、進銷存 AvT、設備與菜單工程（隱藏財務金額與薪資）。";
+          dom.openDashboardLink.hidden = false;
+        } else if (state.role === "ACCOUNTANT") {
+          dom.dashboardRoleDesc.textContent = "會計財務專區：可進行 AI 單據雙重覆核、三方對帳安全 CSV 匯出、應付貨款與薪資單初審。";
           dom.openDashboardLink.hidden = false;
         } else {
           dom.openDashboardLink.hidden = true;
         }
+        dom.headerHistoryBtn.hidden = (state.role === "PART_TIME");
+        dom.schsubMgrBtn.hidden = !(state.role === "CEO" || state.role === "MANAGER");
+        if (state.role === "PART_TIME") dom.availType.value = "PT_AVAILABLE";
 
         var allowed = ROLE_TABS[state.role];
         switchTab(allowed[0]);
@@ -2249,10 +2559,21 @@
           left.appendChild(sub);
           var badge = document.createElement("span");
           badge.className = "type-badge " + (r.can_edit ? "is-raw" : "is-semi");
-          badge.textContent = r.can_edit ? "可除錯修改" : ("🔒 " + (r.locked_reason || "已核銷鎖定"));
+          badge.textContent = r.ocr_review_label ? r.ocr_review_label : (r.can_edit ? "可除錯修改" : ("🔒 " + (r.locked_reason || "已核銷鎖定")));
           head.appendChild(left);
           head.appendChild(badge);
           card.appendChild(head);
+
+          if (Array.isArray(r.ai_items) && r.ai_items.length) {
+            var itemsBox = document.createElement("div");
+            itemsBox.className = "item-sub";
+            itemsBox.style.marginBottom = "8px";
+            itemsBox.style.color = "var(--text-primary)";
+            itemsBox.textContent = "進貨明細：" + r.ai_items.map(function (it) {
+              return (it.name || it.item_name || "品項") + "×" + (it.qty || 1) + (it.unit || "") + (it.subtotal ? ("($" + it.subtotal + ")") : "");
+            }).join("、");
+            card.appendChild(itemsBox);
+          }
 
           if (r.can_edit) {
             var editRow = document.createElement("div");
@@ -2590,8 +2911,321 @@
         });
       });
 
+      /* 班表與人事中心互動邏輯（v5.0） */
+      function switchSchSubtab(subKey) {
+        var map = {
+          cal: { btn: dom.schsubCalBtn, panel: dom.schpanelCal },
+          avail: { btn: dom.schsubAvailBtn, panel: dom.schpanelAvail },
+          forms: { btn: dom.schsubFormsBtn, panel: dom.schpanelForms },
+          payroll: { btn: dom.schsubPayrollBtn, panel: dom.schpanelPayroll },
+          mgr: { btn: dom.schsubMgrBtn, panel: dom.schpanelMgr }
+        };
+        Object.keys(map).forEach(function (k) {
+          map[k].btn.className = "subtab-btn" + (k === subKey ? " is-active" : "");
+          map[k].panel.hidden = k !== subKey;
+        });
+      }
+
+      dom.schsubCalBtn.addEventListener("click", function () { switchSchSubtab("cal"); });
+      dom.schsubAvailBtn.addEventListener("click", function () { switchSchSubtab("avail"); });
+      dom.schsubFormsBtn.addEventListener("click", function () { switchSchSubtab("forms"); });
+      dom.schsubPayrollBtn.addEventListener("click", function () { switchSchSubtab("payroll"); });
+      dom.schsubMgrBtn.addEventListener("click", function () { switchSchSubtab("mgr"); });
+
+      function renderCalendarGrid(monthStr, shifts) {
+        while (dom.schCalendarGrid.firstChild) dom.schCalendarGrid.removeChild(dom.schCalendarGrid.firstChild);
+        ["日", "一", "二", "三", "四", "五", "六"].forEach(function (wd) {
+          var h = document.createElement("div");
+          h.style.textAlign = "center";
+          h.style.fontSize = "11px";
+          h.style.color = "var(--text-secondary)";
+          h.textContent = wd;
+          dom.schCalendarGrid.appendChild(h);
+        });
+        var parts = String(monthStr || getTaipeiDateString().slice(0, 7)).split("-");
+        var y = Number(parts[0]) || 2026;
+        var m = Number(parts[1]) || 1;
+        var firstDay = new Date(y, m - 1, 1).getDay();
+        var daysInMonth = new Date(y, m, 0).getDate();
+        var byDate = {};
+        (shifts || []).forEach(function (s) { byDate[String(s.shift_date || "")] = s; });
+
+        for (var b = 0; b < firstDay; b++) {
+          dom.schCalendarGrid.appendChild(document.createElement("div"));
+        }
+        for (var d = 1; d <= daysInMonth; d++) {
+          var ds = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          var cell = document.createElement("div");
+          cell.className = "mini-field";
+          cell.style.padding = "5px 3px";
+          cell.style.textAlign = "center";
+          var num = document.createElement("div");
+          num.style.fontSize = "12px";
+          num.style.fontWeight = "800";
+          num.textContent = String(d);
+          cell.appendChild(num);
+          var sh = byDate[ds];
+          if (sh) {
+            var tag = document.createElement("div");
+            tag.style.fontSize = "10px";
+            tag.style.fontWeight = "700";
+            tag.style.color = sh.is_day_off ? "var(--success)" : "var(--amber)";
+            tag.textContent = sh.is_day_off ? "休" : (sh.start_hour + "-" + sh.end_hour);
+            cell.appendChild(tag);
+          }
+          dom.schCalendarGrid.appendChild(cell);
+        }
+      }
+
+      function renderTodayStationsAndTasks(todayShifts, todayTasks) {
+        while (dom.schTodayStations.firstChild) dom.schTodayStations.removeChild(dom.schTodayStations.firstChild);
+        while (dom.schTodayTasks.firstChild) dom.schTodayTasks.removeChild(dom.schTodayTasks.firstChild);
+
+        if (!todayShifts || !todayShifts.length) {
+          var es = document.createElement("div");
+          es.className = "status-banner";
+          es.textContent = "今日尚未有已核准之當班崗位班表。";
+          dom.schTodayStations.appendChild(es);
+        } else {
+          todayShifts.forEach(function (s) {
+            var chip = document.createElement("div");
+            chip.className = "item-card";
+            chip.style.padding = "10px 12px";
+            var nm = document.createElement("div");
+            nm.className = "item-name";
+            nm.textContent = (s.is_day_off ? "🌙 排休｜" : "🔥 " + (s.station_name || "現場") + "｜") + (s.staff_name || "");
+            var sb = document.createElement("div");
+            sb.className = "item-sub";
+            sb.textContent = s.is_day_off ? "今日休假" : ("班別：" + s.start_hour + ":00 - " + s.end_hour + ":00");
+            chip.appendChild(nm);
+            chip.appendChild(sb);
+            dom.schTodayStations.appendChild(chip);
+          });
+        }
+
+        if (!todayTasks || !todayTasks.length) {
+          var et = document.createElement("div");
+          et.className = "status-banner";
+          et.style.marginBottom = "0";
+          et.textContent = "今日尚無指派之每日任務。";
+          dom.schTodayTasks.appendChild(et);
+          return;
+        }
+        todayTasks.forEach(function (t) {
+          var card = document.createElement("div");
+          card.className = "item-card";
+          var head = document.createElement("div");
+          head.className = "item-head";
+          var left = document.createElement("div");
+          var nm = document.createElement("div");
+          nm.className = "item-name";
+          nm.textContent = (t.status === "DONE" ? "🟢 " : (t.status === "IN_PROGRESS" ? "🟡 " : "🔴 ")) + (t.task_title || "");
+          var sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = "崗位：" + (t.station_name || "現場") + "｜負責人：" + (t.assignee_name || "未指派");
+          left.appendChild(nm);
+          left.appendChild(sub);
+          head.appendChild(left);
+          if (t.status !== "DONE") {
+            var doneBtn = document.createElement("button");
+            doneBtn.type = "button";
+            doneBtn.className = "subtab-btn is-active";
+            doneBtn.textContent = "✅ 標記完成";
+            doneBtn.addEventListener("click", function () {
+              submitWithGuard(doneBtn, "✅ 標記完成", "DAILY_TASK_STATUS_UPDATE", { task_id: t.id, status: "DONE" }, function () {
+                showToast("✅ 已更新任務完成狀態！", "success");
+                dom.schFetchBtn.click();
+              });
+            });
+            head.appendChild(doneBtn);
+          }
+          card.appendChild(head);
+          dom.schTodayTasks.appendChild(card);
+        });
+      }
+
+      dom.schFetchBtn.addEventListener("click", function () {
+        var m = dom.schMonthInp.value || getTaipeiDateString().slice(0, 7);
+        submitWithGuard(dom.schFetchBtn, "🔄 載入班表與今日任務", "HR_CALENDAR_FETCH", { month: m }, function (data) {
+          var b = (data && data.balances) || {};
+          dom.balReqOff.textContent = String(b.required_off_days != null ? b.required_off_days : 8);
+          dom.balRemOff.textContent = String(b.remaining_off_days != null ? b.remaining_off_days : 0);
+          dom.balOverOff.textContent = String(b.over_off_days != null ? b.over_off_days : 0);
+          dom.balAnnual.textContent = String(b.annual_leave_remaining != null ? b.annual_leave_remaining : 0);
+
+          var st = (data && data.annual_stats) || {};
+          dom.statComp.textContent = String(st.comp_off_hours || 0);
+          dom.statSick.textContent = String(st.sick_hours || 0);
+          dom.statMens.textContent = String(st.menstrual_hours || 0);
+          dom.statPers.textContent = String(st.personal_hours || 0);
+          dom.statLate.textContent = String(st.late_minutes || 0);
+
+          renderCalendarGrid(m, (data && data.my_shifts) || []);
+          renderTodayStationsAndTasks((data && data.today_shifts) || [], (data && data.today_tasks) || []);
+
+          while (dom.hrfMyList.firstChild) dom.hrfMyList.removeChild(dom.hrfMyList.firstChild);
+          var forms = (data && Array.isArray(data.my_forms)) ? data.my_forms : [];
+          if (!forms.length) {
+            var ef = document.createElement("div");
+            ef.className = "status-banner";
+            ef.style.marginBottom = "0";
+            ef.textContent = "尚無個人表單申請紀錄。";
+            dom.hrfMyList.appendChild(ef);
+          } else {
+            var stageLbl = { PENDING_MANAGER: "⏳ 待店長審核", PENDING_CEO: "⏳ 待執行長覆核", APPROVED: "✅ 已核准", REJECTED: "❌ 已駁回" };
+            var fLbl = { LEAVE: "請假單", OVERTIME: "加班單", BUSINESS_TRIP: "公出差旅單", FORGOT_CLOCK: "忘刷申請單" };
+            forms.forEach(function (f) {
+              var fc = document.createElement("div");
+              fc.className = "item-card";
+              var fn = document.createElement("div");
+              fn.className = "item-name";
+              fn.textContent = "【" + (fLbl[f.form_type] || f.form_type) + "】" + (f.form_date || "") + "｜" + (stageLbl[f.approval_stage] || f.approval_stage);
+              var fs = document.createElement("div");
+              fs.className = "item-sub";
+              fs.textContent = (f.hours ? (f.hours + " 小時｜") : "") + (f.reason || "");
+              fc.appendChild(fn);
+              fc.appendChild(fs);
+              dom.hrfMyList.appendChild(fc);
+            });
+          }
+          showToast("✅ 已同步月曆班表、今日任務與假情統計！", "success");
+        });
+      });
+
+      dom.availSubmitBtn.addEventListener("click", function () {
+        var dt = dom.availDate.value;
+        if (!dt) { showToast("請選擇下月日期。", "error"); return; }
+        submitWithGuard(dom.availSubmitBtn, "送出下月排休／可上班填報", "AVAILABILITY_SUBMIT", {
+          target_month: dt.slice(0, 7),
+          request_date: dt,
+          availability_type: dom.availType.value,
+          time_slot: dom.availSlot.value.trim(),
+          notes: dom.availNotes.value.trim()
+        }, function () {
+          showToast("✅ 已送出下月排休／PT 可上班填報，排班人員將於 26 號前彙整排班！", "success");
+          dom.availNotes.value = "";
+        });
+      });
+
+      dom.hrfSubmitBtn.addEventListener("click", function () {
+        var reason = dom.hrfReason.value.trim();
+        if (!reason) { showToast("請填寫申請事由。", "error"); return; }
+        var ex = dom.hrfExtra.value;
+        submitWithGuard(dom.hrfSubmitBtn, "送出表單申請", "HR_FORM_SUBMIT", {
+          form_type: dom.hrfType.value,
+          leave_subtype: dom.hrfType.value === "LEAVE" ? dom.hrfSubtype.value : "NONE",
+          form_date: dom.hrfDate.value || getTaipeiDateString(),
+          start_time: dom.hrfStart.value.trim(),
+          end_time: dom.hrfEnd.value.trim(),
+          hours: Math.max(0, Number(dom.hrfHours.value) || 0),
+          overtime_mode: (ex === "PAY" || ex === "COMP_OFF") ? ex : "PAY",
+          clock_type: (ex === "CLOCK_IN" || ex === "CLOCK_OUT") ? ex : "",
+          trip_location: dom.hrfLoc.value.trim(),
+          reason: reason
+        }, function () {
+          showToast("✅ 表單已送出簽核！", "success");
+          dom.hrfReason.value = "";
+          dom.schFetchBtn.click();
+        });
+      });
+
+      dom.payrollFetchBtn.addEventListener("click", function () {
+        submitWithGuard(dom.payrollFetchBtn, "🔄 載入我的薪資單", "PAYROLL_LIST", {}, function (data) {
+          while (dom.payrollMyList.firstChild) dom.payrollMyList.removeChild(dom.payrollMyList.firstChild);
+          var slips = (data && Array.isArray(data.payroll_slips)) ? data.payroll_slips : [];
+          if (!slips.length) {
+            var ep = document.createElement("div");
+            ep.className = "status-banner";
+            ep.style.marginBottom = "0";
+            ep.textContent = "目前尚無已由會計初審並經執行長複審發放之個人薪資單。";
+            dom.payrollMyList.appendChild(ep);
+            return;
+          }
+          slips.forEach(function (s) {
+            var card = document.createElement("div");
+            card.className = "item-card";
+            var nm = document.createElement("div");
+            nm.className = "item-name";
+            nm.textContent = "💰 " + (s.pay_month || "") + " 薪資單｜實發 NT$" + Math.round(Number(s.net_pay) || 0).toLocaleString("zh-TW");
+            var sub = document.createElement("div");
+            sub.className = "item-sub";
+            sub.textContent = "本薪 NT$" + (s.base_salary || 0) + " ＋ 加班費 NT$" + (s.overtime_pay || 0) + " ＋ 津貼 NT$" + (s.bonus_allowance || 0) + " － 扣款 NT$" + (s.deductions || 0) + "｜工時 " + (s.work_hours || 0) + "h";
+            card.appendChild(nm);
+            card.appendChild(sub);
+            dom.payrollMyList.appendChild(card);
+          });
+        });
+      });
+
+      dom.mgrMatFetchBtn.addEventListener("click", function () {
+        var m = dom.mgrMatMonth.value || getTaipeiDateString().slice(0, 7);
+        submitWithGuard(dom.mgrMatFetchBtn, "🔄 載入休假／PT彙整表", "AVAILABILITY_MATRIX_FETCH", { target_month: m }, function (data) {
+          while (dom.mgrAvailMatrix.firstChild) dom.mgrAvailMatrix.removeChild(dom.mgrAvailMatrix.firstChild);
+          while (dom.mgrSchStaff.firstChild) dom.mgrSchStaff.removeChild(dom.mgrSchStaff.firstChild);
+          var staffList = (data && Array.isArray(data.staff_list)) ? data.staff_list : [];
+          staffList.forEach(function (st) {
+            var opt = document.createElement("option");
+            opt.value = st.line_user_id + "||" + st.staff_name + "||" + st.role;
+            opt.textContent = st.staff_name + "（" + (ROLE_LABELS[st.role] || st.role) + "）";
+            dom.mgrSchStaff.appendChild(opt);
+          });
+          var avails = (data && Array.isArray(data.availabilities)) ? data.availabilities : [];
+          if (!avails.length) {
+            var ea = document.createElement("div");
+            ea.className = "status-banner";
+            ea.style.marginBottom = "0";
+            ea.textContent = "該月份尚無同仁提交指定休假或 PT 可上班時段。";
+            dom.mgrAvailMatrix.appendChild(ea);
+            return;
+          }
+          var tLbl = { DAY_OFF: "🌙 指定休假", PT_AVAILABLE: "🟢 PT可上班", PT_UNAVAILABLE: "🔴 PT不可排" };
+          avails.forEach(function (a) {
+            var row = document.createElement("div");
+            row.className = "item-card";
+            row.style.padding = "10px";
+            var nm = document.createElement("div");
+            nm.className = "item-name";
+            nm.textContent = (a.request_date || "") + "｜" + (a.staff_name || "") + "｜" + (tLbl[a.availability_type] || a.availability_type);
+            var sb = document.createElement("div");
+            sb.className = "item-sub";
+            sb.textContent = (a.time_slot ? ("時段：" + a.time_slot + "｜") : "") + (a.notes || "");
+            row.appendChild(nm);
+            row.appendChild(sb);
+            dom.mgrAvailMatrix.appendChild(row);
+          });
+          showToast("✅ 已載入 " + avails.length + " 筆休假／PT 時段紀錄！", "success");
+        });
+      });
+
+      dom.mgrSchSubmitBtn.addEventListener("click", function () {
+        var val = dom.mgrSchStaff.value || "";
+        if (!val) { showToast("請先點上方按鈕載入並選擇排班人員。", "error"); return; }
+        var parts = val.split("||");
+        var isOff = dom.mgrSchOff.value === "OFF";
+        submitWithGuard(dom.mgrSchSubmitBtn, "📤 儲存班表與任務（送執行長審核）", "SHIFT_BATCH_SUBMIT", {
+          staff_line_user_id: parts[0] || "",
+          staff_name: parts[1] || "門市夥伴",
+          position_role: parts[2] || "STAFF",
+          shift_date: dom.mgrSchDate.value || getTaipeiDateString(),
+          is_day_off: isOff,
+          start_hour: Number(dom.mgrSchStart.value) || 17,
+          end_hour: Number(dom.mgrSchEnd.value) || 25,
+          station_name: isOff ? "排休" : dom.mgrSchStation.value,
+          assigned_tasks: (!isOff && dom.mgrSchTask.value.trim()) ? [dom.mgrSchTask.value.trim()] : []
+        }, function (data) {
+          var alerts = (data && Array.isArray(data.labor_law_alerts)) ? data.labor_law_alerts : [];
+          var statusMsg = (data && data.approval_status === "APPROVED") ? "✅ 執行長排班已直接生效！" : "✅ 已儲存班表與任務，並送交執行長於 28 號前審核！";
+          showToast(alerts.length ? (statusMsg + " ⚠️ " + alerts.join("；")) : statusMsg, "success");
+          dom.mgrSchTask.value = "";
+        });
+      });
+
       dom.transferDate.value = getTaipeiDateString();
       dom.poDeliveryDate.value = getTaipeiDateString();
+      dom.schMonthInp.value = getTaipeiDateString().slice(0, 7);
+      dom.mgrMatMonth.value = getTaipeiDateString().slice(0, 7);
+      dom.hrfDate.value = getTaipeiDateString();
+      dom.mgrSchDate.value = getTaipeiDateString();
       renderOfflineDrafts();
       evaluateTempStatus();
       evaluateCashDrawer();
