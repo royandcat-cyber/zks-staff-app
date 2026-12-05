@@ -156,10 +156,19 @@
         </div>
       </section>
 
+      <!-- Zone 1 延伸：每日即時損益快報（Daily Flash P&L，僅 CEO 可見） -->
+      <section id="zone1-flash-pnl" class="card" hidden>
+        <div class="approval-head" style="margin-bottom:4px;">
+          <h2 class="card-title" style="margin:0;">💰 即時損益快報（Daily Flash P&amp;L）</h2>
+          <span id="z1-flash-badge" class="badge badge-green">即時試算</span>
+        </div>
+        <p id="z1-flash-desc" class="card-desc" style="margin:0;">依當月實收淨額扣除 Prime Cost（食材＋人事）即時試算毛利餘額。</p>
+      </section>
+
       <!-- Zone 2: 30% 異常熔斷與作業審核中心 -->
       <section class="card">
         <h2 class="card-title">🚨 Zone 2｜30% 異常熔斷與作業審核中心（寫入不可篡改稽核表）</h2>
-        <p class="card-desc">收斂 7 大類待審單據：進貨漲價、三方對帳、PO 超額、盤損 AvT、錢箱與 POS 防弊、食安溫控、設備維修。駁回或結案時必填原因說明。</p>
+        <p class="card-desc">收斂 8 大類待審單據：廠商與品項單價主檔、進貨漲價、三方對帳、PO 超額、盤損 AvT、錢箱與 POS 防弊、食安溫控、設備維修。駁回或結案時必填原因說明。</p>
         <div id="approval-list-wrap"></div>
       </section>
 
@@ -201,6 +210,24 @@
               <tbody id="splh-tbody"></tbody>
             </table>
           </div>
+          <div class="kpi-box" style="margin-top:12px;">
+            <div class="card-title">📅 行動排班表（含台灣勞基法超時／連上 6 天預警）</div>
+            <p class="card-desc">輸入排班人員、日期與起訖時段（支援跨午夜至 26 時），超過單日 8 小時、週 40 小時或連上 6 天將即時跳出黃燈提醒。</p>
+            <div class="date-row" style="margin-bottom:8px;">
+              <input id="shift-staff-name" class="input-ctrl" type="text" placeholder="人員姓名（例：小王）" style="width:140px;">
+              <input id="shift-date" class="input-ctrl" type="date">
+              <select id="shift-role" class="input-ctrl">
+                <option value="STAFF">一般員工</option>
+                <option value="MANAGER">店長</option>
+              </select>
+              <span>開始時段：</span>
+              <input id="shift-start-hour" class="input-ctrl" type="number" min="0" max="23" value="17" style="width:68px;">
+              <span>結束時段：</span>
+              <input id="shift-end-hour" class="input-ctrl" type="number" min="1" max="30" value="25" style="width:68px;">
+              <button id="shift-save-btn" type="button" class="btn btn-amber">儲存排班並檢核</button>
+            </div>
+            <div id="shift-labor-alert" class="kpi-box is-yellow" hidden></div>
+          </div>
         </div>
 
         <div id="z3-panel-menu" hidden>
@@ -213,6 +240,10 @@
         </div>
 
         <div id="z3-panel-match" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <span class="card-desc" style="margin:0;">匯出之會計 CSV 已內建 UTF-8 BOM（Excel 不亂碼）與防公式注入保護。</span>
+            <button id="export-csv-btn" type="button" class="btn btn-amber" hidden>📥 匯出會計對帳明細 CSV</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>PO 單號</th><th>PO 份數</th><th>進貨單</th><th>轉帳水單</th><th>核銷狀態</th></tr></thead>
@@ -270,6 +301,9 @@
         rangeBEnd: document.getElementById("range-b-end"),
         refreshCompareBtn: document.getElementById("refresh-compare-btn"),
         zone1CeoCards: document.getElementById("zone1-ceo-cards"),
+        zone1FlashPnl: document.getElementById("zone1-flash-pnl"),
+        z1FlashBadge: document.getElementById("z1-flash-badge"),
+        z1FlashDesc: document.getElementById("z1-flash-desc"),
         z1Rev: document.getElementById("z1-rev"),
         z1RevGrowth: document.getElementById("z1-rev-growth"),
         z1PrimeBox: document.getElementById("z1-prime-box"),
@@ -288,7 +322,15 @@
         overlayChartWrap: document.getElementById("overlay-chart-wrap"),
         channelTbody: document.getElementById("channel-tbody"),
         splhTbody: document.getElementById("splh-tbody"),
+        shiftStaffName: document.getElementById("shift-staff-name"),
+        shiftDate: document.getElementById("shift-date"),
+        shiftRole: document.getElementById("shift-role"),
+        shiftStartHour: document.getElementById("shift-start-hour"),
+        shiftEndHour: document.getElementById("shift-end-hour"),
+        shiftSaveBtn: document.getElementById("shift-save-btn"),
+        shiftLaborAlert: document.getElementById("shift-labor-alert"),
         menuQuadGrid: document.getElementById("menu-quad-grid"),
+        exportCsvBtn: document.getElementById("export-csv-btn"),
         matchTbody: document.getElementById("match-tbody"),
         rbacReloadBtn: document.getElementById("rbac-reload-btn"),
         rbacListWrap: document.getElementById("rbac-list-wrap"),
@@ -360,11 +402,13 @@
       function applyRoleView() {
         var isCeoView = (state.actualRole === "CEO" && !state.viewAsManager);
         dom.zone1CeoCards.hidden = !isCeoView;
+        dom.zone1FlashPnl.hidden = !isCeoView;
         dom.ceoRevChartWrap.hidden = !isCeoView;
         dom.mgrRevMaskNote.hidden = isCeoView;
         dom.toggleViewBtn.hidden = (state.actualRole !== "CEO");
         dom.toggleViewBtn.textContent = state.viewAsManager ? "切回執行長完整視角" : "模擬店長檢視";
         dom.z3RbacTabBtn.hidden = !isCeoView;
+        dom.exportCsvBtn.hidden = !(state.actualRole === "CEO" || state.actualRole === "ACCOUNTANT");
         if (!isCeoView && state.activeZ3 === "rbac") switchZ3("rev");
         dom.roleBadge.textContent = isCeoView ? "執行長" : (state.actualRole === "ACCOUNTANT" ? "會計" : "店長作業視角");
       }
@@ -679,6 +723,11 @@
           dom.z1WasteVal.textContent = (Number(data && data.waste_rate_pct) || 0) + "%";
           dom.z1WasteSub.textContent = "待審異常 " + pending.length + " 件";
 
+          var estGrossRemain = Math.round((Number(prime.mtd_rev) || 0) * Math.max(0, 1 - (Number(prime.total_pct) || 0) / 100));
+          dom.z1FlashBadge.textContent = "預估 Prime 餘額 " + fmtCurrency(estGrossRemain);
+          dom.z1FlashBadge.className = "badge " + (prime.light === "RED" ? "badge-red" : "badge-green");
+          dom.z1FlashDesc.textContent = "當月實收 " + fmtCurrency(prime.mtd_rev) + "｜食材＋人事占比 " + prime.total_pct + "%｜扣除 Prime Cost 後餘額 " + fmtCurrency(estGrossRemain) + "（供覆蓋房租水電與淨利）";
+
           var cmp = (data && data.compare) || { series_a: [0, 0, 0, 0, 0, 0, 0], series_b: [0, 0, 0, 0, 0, 0, 0] };
           renderOverlaySvgChart(cmp.series_a, cmp.series_b);
 
@@ -815,7 +864,69 @@
         dom.rangeAEnd.value = fmt(aEnd);
         dom.rangeBStart.value = fmt(bStart);
         dom.rangeBEnd.value = fmt(bEnd);
+        dom.shiftDate.value = fmt(now);
       }
+
+      dom.exportCsvBtn.addEventListener("click", async function () {
+        dom.exportCsvBtn.disabled = true;
+        dom.exportCsvBtn.textContent = "匯出中...";
+        try {
+          var res = await callGateway("ACCOUNTING_EXPORT_CSV", {});
+          if (res.ok && res.data && typeof res.data.csv_content === "string") {
+            var blob = new Blob(["\uFEFF" + res.data.csv_content], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = res.data.filename || ("zks_accounting_" + new Date().toISOString().slice(0, 10) + ".csv");
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("✅ 已下載會計對帳 CSV（共 " + (res.data.row_count || 0) + " 筆）！");
+          } else {
+            showToast("匯出失敗或無會計匯出權限。");
+          }
+        } catch (e) {
+          showToast("匯出連線失敗，請稍後再試。");
+        } finally {
+          dom.exportCsvBtn.disabled = false;
+          dom.exportCsvBtn.textContent = "📥 匯出會計對帳明細 CSV";
+        }
+      });
+
+      dom.shiftSaveBtn.addEventListener("click", async function () {
+        var name = dom.shiftStaffName.value.trim();
+        if (!name) { showToast("請輸入排班人員姓名。"); return; }
+        dom.shiftSaveBtn.disabled = true;
+        dom.shiftSaveBtn.textContent = "檢核中...";
+        try {
+          var res = await callGateway("SHIFT_SCHEDULE_UPSERT", {
+            staff_name: name,
+            shift_date: dom.shiftDate.value || new Date().toISOString().slice(0, 10),
+            start_hour: Number(dom.shiftStartHour.value) || 17,
+            end_hour: Number(dom.shiftEndHour.value) || 25,
+            position_role: dom.shiftRole.value
+          });
+          if (res.ok && res.data && res.data.authorized) {
+            var alerts = Array.isArray(res.data.labor_law_alerts) ? res.data.labor_law_alerts : [];
+            if (alerts.length) {
+              dom.shiftLaborAlert.textContent = "⚠️ 台灣勞基法預警：" + alerts.join("；");
+              dom.shiftLaborAlert.hidden = false;
+              showToast("⚠️ 排班已儲存，但觸發勞基法超時／連上提醒！");
+            } else {
+              dom.shiftLaborAlert.hidden = true;
+              showToast("✅ 排班已儲存，工時符合勞基法規範！");
+            }
+          } else {
+            showToast("排班儲存失敗或權限不足。");
+          }
+        } catch (e) {
+          showToast("排班連線失敗，請稍後再試。");
+        } finally {
+          dom.shiftSaveBtn.disabled = false;
+          dom.shiftSaveBtn.textContent = "儲存排班並檢核";
+        }
+      });
 
       dom.authRetryBtn.addEventListener("click", bootDashboard);
       dom.toggleViewBtn.addEventListener("click", function () {
