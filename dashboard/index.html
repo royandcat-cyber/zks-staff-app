@@ -500,6 +500,7 @@
 
       var state = {
         actualRole: "MANAGER",
+        tokenExpired: false,
         viewAsManager: false,
         granularity: "WEEK",
         activeMod: "overview",
@@ -612,10 +613,12 @@
         return "NT$" + Math.round(Number(n) || 0).toLocaleString("zh-TW");
       }
 
-      function setLocked(msg, showRetry) {
+      function setLocked(msg, showRetry, isExpired) {
+        state.tokenExpired = Boolean(isExpired);
         dom.dashLayout.hidden = true;
         dom.authGate.hidden = false;
         dom.authGateMsg.textContent = msg;
+        dom.authRetryBtn.textContent = state.tokenExpired ? "🔄 重新登入 LINE 刷新憑證" : "重新驗證";
         dom.authRetryBtn.hidden = !showRetry;
       }
 
@@ -639,8 +642,10 @@
           });
           var data = null;
           try { data = await res.json(); } catch (e) { data = null; }
-          if (res.status === 401 || res.status === 403) {
-            setLocked("授權已變更或登入憑證過期，請重新驗證。", true);
+          if (res.status === 401) {
+            setLocked("LINE 登入憑證已過期，請點擊下方按鈕重新登入 LINE 刷新憑證。", true, true);
+          } else if (res.status === 403) {
+            setLocked("授權已變更或角色無權限存取，請重新驗證。", true, false);
           }
           return { ok: res.ok, status: res.status, data: data };
         } finally {
@@ -1205,8 +1210,12 @@
           await liff.init({ liffId: CONFIG.LIFF_ID });
           if (!liff.isLoggedIn()) { liff.login(); return; }
           var res = await refreshDashboard();
-          if (!res.ok || res.status === 401 || res.status === 403 || !res.data || res.data.authorized !== true) {
-            setLocked("無戰情室存取權限：僅限執行長、店長、儲備幹部與會計開啟本頁。", true);
+          if (res.status === 401) {
+            setLocked("LINE 登入憑證已過期，請點擊下方「重新登入 LINE 刷新憑證」取得最新憑證。", true, true);
+            return;
+          }
+          if (!res.ok || res.status === 403 || !res.data || res.data.authorized !== true) {
+            setLocked("無戰情室存取權限：僅限執行長、店長、儲備幹部與會計開啟本頁。", true, false);
             return;
           }
           var role = String(res.data.role || "MANAGER").toUpperCase();
@@ -1226,7 +1235,14 @@
       }
 
       /* 事件綁定 */
-      dom.authRetryBtn.addEventListener("click", bootDashboard);
+      dom.authRetryBtn.addEventListener("click", function () {
+        if (state.tokenExpired && typeof liff !== "undefined") {
+          try { if (liff.isLoggedIn()) liff.logout(); } catch (e) {}
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        bootDashboard();
+      });
       dom.layoutToggleBtn.addEventListener("click", function () {
         state.forceMobile = !state.forceMobile;
         document.body.classList.toggle("is-mobile-view", state.forceMobile);
