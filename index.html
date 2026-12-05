@@ -477,11 +477,14 @@
         <span class="header-brand-title">準烤生台式串烤</span>
         <span class="header-brand-sub">三重創始店｜ZKS_001</span>
       </div>
-      <div class="staff-pill">
-        <img id="staff-avatar" class="staff-avatar" alt="員工頭像">
-        <div class="staff-meta">
-          <span id="staff-name" class="staff-name">驗證中</span>
-          <span id="staff-role-tag" class="staff-role-tag">一般員工</span>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button id="header-history-btn" type="button" class="subtab-btn" style="min-height:34px;padding:4px 10px;">🕒 紀錄</button>
+        <div class="staff-pill" style="max-width:none;">
+          <img id="staff-avatar" class="staff-avatar" alt="員工頭像">
+          <div class="staff-meta">
+            <span id="staff-name" class="staff-name">驗證中</span>
+            <span id="staff-role-tag" class="staff-role-tag">一般員工</span>
+          </div>
         </div>
       </div>
     </header>
@@ -492,8 +495,16 @@
         ⏱️ 本門市已啟用 SaaS QR 出勤打卡模組（WF-03）。
       </div>
 
-      <!-- 分頁 1：📄 單據（OCR_VOUCHER） -->
+      <!-- 分頁 1：📄 單據（拍攝單據 OCR + 廠商與品項建檔 + 廠商叫貨 + 我的紀錄） -->
       <section id="panel-ocr" role="tabpanel">
+        <div class="subtab-bar" role="tablist">
+          <button id="ocrsub-scan-btn" type="button" class="subtab-btn is-active" data-ocrsub="scan">📷 拍攝單據</button>
+          <button id="ocrsub-master-btn" type="button" class="subtab-btn" data-ocrsub="master">🏢 廠商與品項</button>
+          <button id="ocrsub-po-btn" type="button" class="subtab-btn" data-ocrsub="po">🛒 廠商叫貨</button>
+          <button id="ocrsub-history-btn" type="button" class="subtab-btn" data-ocrsub="history">🕒 我的紀錄</button>
+        </div>
+
+        <div id="ocrpanel-scan">
         <div class="card">
           <h2 class="section-title">單據拍攝與動態成本入庫</h2>
           <p class="section-desc">自動壓縮影像後由後端獨立付費 Gemini API 辨識入庫；進貨漲幅超過 5% 將即時推播預警執行長並同步更新單品成本。</p>
@@ -533,6 +544,128 @@
           </div>
 
           <button id="ocr-submit-btn" type="button" class="btn btn-primary">送出單據 OCR 入庫</button>
+        </div>
+        </div>
+
+        <!-- 單據子頁 2：🏢 廠商主檔與品項單價建檔（含廠商下拉選單） -->
+        <div id="ocrpanel-master" hidden>
+          <div class="card">
+            <h2 class="section-title">🏢 新增廠商主檔（送執行長審核）</h2>
+            <p class="section-desc">非執行長送出後將進入「執行長戰情審核中心」待核准，核准後立即啟用並出現於下方品項之廠商下拉選單。</p>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="sup-name">廠商名稱（必填）</label>
+                <input id="sup-name" class="input-control" type="text" placeholder="例如：三重海鮮批發">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sup-contact">聯絡人／電話</label>
+                <input id="sup-contact" class="input-control" type="text" placeholder="例如：王先生">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="sup-line-hint">LINE 群組名稱提示</label>
+                <input id="sup-line-hint" class="input-control" type="text" placeholder="例如：準烤生×海鮮叫貨群">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sup-terms">付款條件</label>
+                <select id="sup-terms" class="select-control">
+                  <option value="MONTHLY">月結</option>
+                  <option value="CASH">貨到現金</option>
+                  <option value="TRANSFER">匯款轉帳</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="sup-delivery-days">固定配送日（選填）</label>
+              <input id="sup-delivery-days" class="input-control" type="text" placeholder="例如：每週一、三、五">
+            </div>
+            <button id="sup-submit-btn" type="button" class="btn btn-outline-amber">送出廠商主檔申請</button>
+          </div>
+
+          <div class="card">
+            <div class="item-head">
+              <div>
+                <h2 class="section-title">🥩 新增品項與單位價格（送執行長審核）</h2>
+                <p class="section-desc" style="margin-bottom:0;">建立品項規格、對應廠商、單位與單價；非執行長送出後將由執行長審核生效。</p>
+              </div>
+              <button id="refresh-suppliers-btn" type="button" class="subtab-btn">🔄 更新廠商名單</button>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <label class="field-label" for="item-name-inp">品項名稱（必填）</label>
+                <input id="item-name-inp" class="input-control" type="text" placeholder="例如：深海魷魚（生鮮原料）">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="item-supplier-select">對應廠商名稱（下拉選擇）</label>
+                <select id="item-supplier-select" class="select-control">
+                  <option value="未分類廠商">未分類廠商</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-stock-type">庫存類別</label>
+                <select id="item-stock-type" class="select-control">
+                  <option value="RAW">原料</option>
+                  <option value="SEMI">半成品</option>
+                  <option value="CONSUMABLE">包材耗材</option>
+                </select>
+              </div>
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-unit-inp">單位</label>
+                <input id="item-unit-inp" class="input-control" type="text" placeholder="公斤／箱／包" value="公斤">
+              </div>
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="item-cost-inp">單價（NT$）</label>
+                <input id="item-cost-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+              </div>
+            </div>
+            <div class="field-group" style="margin-top: 10px;">
+              <label class="field-label" for="item-safety-inp">安全水位庫存量</label>
+              <input id="item-safety-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" value="10">
+            </div>
+            <button id="item-submit-btn" type="button" class="btn btn-outline-amber">送出品項與價格申請</button>
+          </div>
+        </div>
+
+        <!-- 單據子頁 3：🛒 分廠商叫貨與一鍵複製 LINE 文案 -->
+        <div id="ocrpanel-po" hidden>
+          <div class="card">
+            <h2 class="section-title">🛒 分廠商叫貨與一鍵複製 LINE 文案</h2>
+            <p class="section-desc">讀取核准後之廠商與品項主檔，依「安全水位 - 現場庫存 - 已下單量」自動試算建議叫貨量，送出後依廠商自動拆單並產生可直接貼進廠商 LINE 群組的叫貨文案。</p>
+            <div class="grid-2" style="margin-bottom: 10px;">
+              <div class="field-group" style="margin-bottom: 0;">
+                <label class="field-label" for="po-delivery-date">預計到貨日</label>
+                <input id="po-delivery-date" class="input-control" type="date">
+              </div>
+              <div class="field-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+                <button id="po-fetch-btn" type="button" class="btn btn-outline-amber">🔄 載入建議叫貨清單</button>
+              </div>
+            </div>
+            <div id="po-suggest-list"></div>
+            <button id="po-create-btn" type="button" class="btn btn-primary" hidden>📦 產生分廠商叫貨單與文案</button>
+            <div id="po-groups-result" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <!-- 單據子頁 4：🕒 個人近 7 天上傳紀錄與離線暫存佇列 -->
+        <div id="ocrpanel-history" hidden>
+          <div class="card">
+            <h2 class="section-title">📶 離線暫存佇列（無訊號防漏單）</h2>
+            <p class="section-desc">冷凍庫或網路不穩時失敗的回報會自動暫存於此（不含任何登入憑證），恢復訊號後可一鍵補送。</p>
+            <div id="offline-drafts-container"></div>
+          </div>
+          <div class="card">
+            <div class="item-head">
+              <div>
+                <div class="item-name">🕒 我的近 7 天上傳紀錄（可除錯修改／作廢）</div>
+                <div class="item-sub">僅限修改或作廢本人上傳且尚未核銷鎖定之資料，每次異動皆寫入不可篡改稽核紀錄。</div>
+              </div>
+            </div>
+            <button id="history-fetch-btn" type="button" class="btn btn-outline-amber" style="margin-bottom: 12px;">🔄 載入我的近 7 天紀錄</button>
+            <div id="history-list-container"></div>
+          </div>
         </div>
       </section>
 
@@ -604,12 +737,10 @@
         <div class="subtab-bar" role="tablist">
           <button id="subtab-prep-btn" type="button" class="subtab-btn is-active" data-subtab="prep">🔪 備置轉換</button>
           <button id="subtab-blind-btn" type="button" class="subtab-btn" data-subtab="blind">🎯 隨機5樣盲盤</button>
-          <button id="subtab-po-btn" type="button" class="subtab-btn" data-subtab="po">🛒 廠商叫貨</button>
           <button id="subtab-tasks-btn" type="button" class="subtab-btn" data-subtab="tasks">✅ 固定任務</button>
           <button id="subtab-cash-btn" type="button" class="subtab-btn" data-subtab="cash">💰 錢箱／POS日結</button>
           <button id="subtab-equip-btn" type="button" class="subtab-btn" data-subtab="equip">🛢️ 設備與炸油</button>
           <button id="subtab-logbook-btn" type="button" class="subtab-btn" data-subtab="logbook">📝 交班日誌</button>
-          <button id="subtab-history-btn" type="button" class="subtab-btn" data-subtab="history">🕒 我的紀錄</button>
         </div>
 
         <!-- 子頁 A：備置轉換 -->
@@ -784,99 +915,7 @@
           </div>
         </div>
 
-        <!-- 子頁 F：廠商建檔、品項成本主檔與分廠商叫貨文案 -->
-        <div id="subpanel-po" hidden>
-          <div class="card">
-            <h2 class="section-title">🛒 分廠商叫貨與一鍵複製 LINE 文案</h2>
-            <p class="section-desc">讀取核准後之廠商與品項主檔，依「安全水位 - 現場庫存 - 已下單量」自動試算建議叫貨量，送出後依廠商自動拆單並產生可直接貼進廠商 LINE 群組的叫貨文案。</p>
-            <div class="grid-2" style="margin-bottom: 10px;">
-              <div class="field-group" style="margin-bottom: 0;">
-                <label class="field-label" for="po-delivery-date">預計到貨日</label>
-                <input id="po-delivery-date" class="input-control" type="date">
-              </div>
-              <div class="field-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
-                <button id="po-fetch-btn" type="button" class="btn btn-outline-amber">🔄 載入建議叫貨清單</button>
-              </div>
-            </div>
-            <div id="po-suggest-list"></div>
-            <button id="po-create-btn" type="button" class="btn btn-primary" hidden>📦 產生分廠商叫貨單與文案</button>
-            <div id="po-groups-result" style="margin-top: 12px;"></div>
-          </div>
-
-          <div class="card">
-            <h2 class="section-title">🏢 新增廠商主檔（送執行長審核）</h2>
-            <p class="section-desc">非執行長送出後將進入「執行長戰情審核中心」待核准，核准後立即啟用。</p>
-            <div class="grid-2">
-              <div class="field-group">
-                <label class="field-label" for="sup-name">廠商名稱（必填）</label>
-                <input id="sup-name" class="input-control" type="text" placeholder="例如：三重海鮮批發">
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="sup-contact">聯絡人／電話</label>
-                <input id="sup-contact" class="input-control" type="text" placeholder="例如：王先生">
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="field-group">
-                <label class="field-label" for="sup-line-hint">LINE 群組名稱提示</label>
-                <input id="sup-line-hint" class="input-control" type="text" placeholder="例如：準烤生×海鮮叫貨群">
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="sup-terms">付款條件</label>
-                <select id="sup-terms" class="select-control">
-                  <option value="MONTHLY">月結</option>
-                  <option value="CASH">貨到現金</option>
-                  <option value="TRANSFER">匯款轉帳</option>
-                </select>
-              </div>
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="sup-delivery-days">固定配送日（選填）</label>
-              <input id="sup-delivery-days" class="input-control" type="text" placeholder="例如：每週一、三、五">
-            </div>
-            <button id="sup-submit-btn" type="button" class="btn btn-outline-amber">送出廠商主檔申請</button>
-          </div>
-
-          <div class="card">
-            <h2 class="section-title">🥩 新增品項與單位價格（送執行長審核）</h2>
-            <p class="section-desc">建立品項規格、對應廠商、單位與單價；非執行長送出後將由執行長審核生效。</p>
-            <div class="grid-2">
-              <div class="field-group">
-                <label class="field-label" for="item-name-inp">品項名稱（必填）</label>
-                <input id="item-name-inp" class="input-control" type="text" placeholder="例如：深海魷魚（生鮮原料）">
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="item-supplier-inp">對應廠商名稱</label>
-                <input id="item-supplier-inp" class="input-control" type="text" placeholder="例如：三重海鮮批發">
-              </div>
-            </div>
-            <div class="grid-3">
-              <div class="field-group" style="margin-bottom: 0;">
-                <label class="field-label" for="item-stock-type">庫存類別</label>
-                <select id="item-stock-type" class="select-control">
-                  <option value="RAW">原料</option>
-                  <option value="SEMI">半成品</option>
-                  <option value="CONSUMABLE">包材耗材</option>
-                </select>
-              </div>
-              <div class="field-group" style="margin-bottom: 0;">
-                <label class="field-label" for="item-unit-inp">單位</label>
-                <input id="item-unit-inp" class="input-control" type="text" placeholder="公斤／箱／包" value="公斤">
-              </div>
-              <div class="field-group" style="margin-bottom: 0;">
-                <label class="field-label" for="item-cost-inp">單價（NT$）</label>
-                <input id="item-cost-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
-              </div>
-            </div>
-            <div class="field-group" style="margin-top: 10px;">
-              <label class="field-label" for="item-safety-inp">安全水位庫存量</label>
-              <input id="item-safety-inp" class="input-control" type="number" min="0" step="0.1" inputmode="decimal" value="10">
-            </div>
-            <button id="item-submit-btn" type="button" class="btn btn-outline-amber">送出品項與價格申請</button>
-          </div>
-        </div>
-
-        <!-- 子頁 G：店長交班日誌 -->
+        <!-- 子頁 F：店長交班日誌 -->
         <div id="subpanel-logbook" hidden>
           <div class="card">
             <h2 class="section-title">📝 店長與現場交班日誌</h2>
@@ -911,29 +950,16 @@
             <div id="logbook-list-container"></div>
           </div>
         </div>
-
-        <!-- 子頁 H：個人近 7 天上傳紀錄與離線暫存佇列 -->
-        <div id="subpanel-history" hidden>
-          <div class="card">
-            <h2 class="section-title">📶 離線暫存佇列（無訊號防漏單）</h2>
-            <p class="section-desc">冷凍庫或網路不穩時失敗的回報會自動暫存於此（不含任何登入憑證），恢復訊號後可一鍵補送。</p>
-            <div id="offline-drafts-container"></div>
-          </div>
-          <div class="card">
-            <div class="item-head">
-              <div>
-                <div class="item-name">🕒 我的近 7 天上傳紀錄（可除錯修改／作廢）</div>
-                <div class="item-sub">僅限修改或作廢本人上傳且尚未核銷鎖定之資料，每次異動皆寫入不可篡改稽核紀錄。</div>
-              </div>
-            </div>
-            <button id="history-fetch-btn" type="button" class="btn btn-outline-amber" style="margin-bottom: 12px;">🔄 載入我的近 7 天紀錄</button>
-            <div id="history-list-container"></div>
-          </div>
-        </div>
       </section>
 
-      <!-- 分頁 4：💸 轉帳（會計／店長／CEO 專屬） -->
+      <!-- 分頁 4：💸 轉帳（會計／執行長專屬：上傳水單 ＋ 轉帳歷史紀錄除錯） -->
       <section id="panel-transfer" role="tabpanel" hidden>
+        <div class="subtab-bar" role="tablist">
+          <button id="transfersub-upload-btn" type="button" class="subtab-btn is-active" data-transfersub="upload">💸 上傳轉帳水單</button>
+          <button id="transfersub-history-btn" type="button" class="subtab-btn" data-transfersub="history">🕒 轉帳上傳紀錄</button>
+        </div>
+
+        <div id="transferpanel-upload">
         <div class="card">
           <h2 class="section-title">會計轉帳憑證上傳與核銷</h2>
           <p class="section-desc">上傳銀行轉帳水單／匯款截圖並勾選對應進貨單號，寫入 vouchers_and_stock 完成三方對帳核銷。</p>
@@ -990,6 +1016,17 @@
           </div>
 
           <button id="transfer-submit-btn" type="button" class="btn btn-primary">送出轉帳憑證核銷</button>
+        </div>
+        </div>
+
+        <!-- 轉帳子頁 2：🕒 轉帳上傳紀錄（除錯修改／作廢） -->
+        <div id="transferpanel-history" hidden>
+          <div class="card">
+            <h2 class="section-title">🕒 轉帳上傳紀錄（除錯修改／作廢）</h2>
+            <p class="section-desc">顯示您近 7 天上傳之轉帳水單紀錄。若狀態為「已對帳待覆核」或「金額異常」，可直接修改轉帳金額或作廢誤傳；若狀態為「已核銷」則自動鎖定防誤刪。</p>
+            <button id="transfer-history-fetch-btn" type="button" class="btn btn-outline-amber" style="margin-bottom: 12px;">🔄 載入我的轉帳紀錄</button>
+            <div id="transfer-history-list-container"></div>
+          </div>
         </div>
       </section>
 
@@ -1126,6 +1163,7 @@
         staffAvatar: document.getElementById("staff-avatar"),
         staffName: document.getElementById("staff-name"),
         staffRoleTag: document.getElementById("staff-role-tag"),
+        headerHistoryBtn: document.getElementById("header-history-btn"),
         saasClockinBar: document.getElementById("saas-clockin-bar"),
         bottomNav: document.getElementById("bottom-nav"),
         panels: {
@@ -1135,6 +1173,20 @@
           transfer: document.getElementById("panel-transfer"),
           dashboard: document.getElementById("panel-dashboard")
         },
+        ocrsubScanBtn: document.getElementById("ocrsub-scan-btn"),
+        ocrsubMasterBtn: document.getElementById("ocrsub-master-btn"),
+        ocrsubPoBtn: document.getElementById("ocrsub-po-btn"),
+        ocrsubHistoryBtn: document.getElementById("ocrsub-history-btn"),
+        ocrpanelScan: document.getElementById("ocrpanel-scan"),
+        ocrpanelMaster: document.getElementById("ocrpanel-master"),
+        ocrpanelPo: document.getElementById("ocrpanel-po"),
+        ocrpanelHistory: document.getElementById("ocrpanel-history"),
+        transfersubUploadBtn: document.getElementById("transfersub-upload-btn"),
+        transfersubHistoryBtn: document.getElementById("transfersub-history-btn"),
+        transferpanelUpload: document.getElementById("transferpanel-upload"),
+        transferpanelHistory: document.getElementById("transferpanel-history"),
+        transferHistoryFetchBtn: document.getElementById("transfer-history-fetch-btn"),
+        transferHistoryListContainer: document.getElementById("transfer-history-list-container"),
         ocrVoucherType: document.getElementById("ocr-voucher-type"),
         ocrPoNumber: document.getElementById("ocr-po-number"),
         ocrFileInput: document.getElementById("ocr-file-input"),
@@ -1158,20 +1210,16 @@
         dailySubmitBtn: document.getElementById("daily-submit-btn"),
         subtabPrepBtn: document.getElementById("subtab-prep-btn"),
         subtabBlindBtn: document.getElementById("subtab-blind-btn"),
-        subtabPoBtn: document.getElementById("subtab-po-btn"),
         subtabTasksBtn: document.getElementById("subtab-tasks-btn"),
         subtabCashBtn: document.getElementById("subtab-cash-btn"),
         subtabEquipBtn: document.getElementById("subtab-equip-btn"),
         subtabLogbookBtn: document.getElementById("subtab-logbook-btn"),
-        subtabHistoryBtn: document.getElementById("subtab-history-btn"),
         subpanelPrep: document.getElementById("subpanel-prep"),
         subpanelBlind: document.getElementById("subpanel-blind"),
-        subpanelPo: document.getElementById("subpanel-po"),
         subpanelTasks: document.getElementById("subpanel-tasks"),
         subpanelCash: document.getElementById("subpanel-cash"),
         subpanelEquip: document.getElementById("subpanel-equip"),
         subpanelLogbook: document.getElementById("subpanel-logbook"),
-        subpanelHistory: document.getElementById("subpanel-history"),
         poDeliveryDate: document.getElementById("po-delivery-date"),
         poFetchBtn: document.getElementById("po-fetch-btn"),
         poSuggestList: document.getElementById("po-suggest-list"),
@@ -1184,7 +1232,8 @@
         supDeliveryDays: document.getElementById("sup-delivery-days"),
         supSubmitBtn: document.getElementById("sup-submit-btn"),
         itemNameInp: document.getElementById("item-name-inp"),
-        itemSupplierInp: document.getElementById("item-supplier-inp"),
+        itemSupplierSelect: document.getElementById("item-supplier-select"),
+        refreshSuppliersBtn: document.getElementById("refresh-suppliers-btn"),
         itemStockType: document.getElementById("item-stock-type"),
         itemUnitInp: document.getElementById("item-unit-inp"),
         itemCostInp: document.getElementById("item-cost-inp"),
@@ -1408,18 +1457,77 @@
         var map = {
           prep: { btn: dom.subtabPrepBtn, panel: dom.subpanelPrep },
           blind: { btn: dom.subtabBlindBtn, panel: dom.subpanelBlind },
-          po: { btn: dom.subtabPoBtn, panel: dom.subpanelPo },
           tasks: { btn: dom.subtabTasksBtn, panel: dom.subpanelTasks },
           cash: { btn: dom.subtabCashBtn, panel: dom.subpanelCash },
           equip: { btn: dom.subtabEquipBtn, panel: dom.subpanelEquip },
-          logbook: { btn: dom.subtabLogbookBtn, panel: dom.subpanelLogbook },
-          history: { btn: dom.subtabHistoryBtn, panel: dom.subpanelHistory }
+          logbook: { btn: dom.subtabLogbookBtn, panel: dom.subpanelLogbook }
         };
         Object.keys(map).forEach(function (k) {
           map[k].btn.className = "subtab-btn" + (k === subKey ? " is-active" : "");
           map[k].panel.hidden = k !== subKey;
         });
+      }
+
+      function populateSupplierSelect(suppliers) {
+        var prev = dom.itemSupplierSelect.value || "未分類廠商";
+        while (dom.itemSupplierSelect.firstChild) dom.itemSupplierSelect.removeChild(dom.itemSupplierSelect.firstChild);
+        var names = [];
+        if (Array.isArray(suppliers)) {
+          suppliers.forEach(function (s) {
+            var nm = String((s && s.supplier_name) || "").trim();
+            if (nm && names.indexOf(nm) === -1) names.push(nm);
+          });
+        }
+        names.forEach(function (nm) {
+          var opt = document.createElement("option");
+          opt.value = nm;
+          opt.textContent = nm;
+          dom.itemSupplierSelect.appendChild(opt);
+        });
+        var fallback = document.createElement("option");
+        fallback.value = "未分類廠商";
+        fallback.textContent = "未分類廠商";
+        dom.itemSupplierSelect.appendChild(fallback);
+        dom.itemSupplierSelect.value = names.indexOf(prev) !== -1 ? prev : (names.length ? names[0] : "未分類廠商");
+      }
+
+      async function loadSupplierDropdown(silent) {
+        if (!state.authorized) return;
+        try {
+          var res = await postWebhook("PO_SUGGEST_FETCH", {});
+          if (res.ok && res.data && Array.isArray(res.data.suppliers)) {
+            populateSupplierSelect(res.data.suppliers);
+            if (!silent) showToast("✅ 已更新廠商下拉選單（共 " + res.data.suppliers.length + " 家廠商）！", "success");
+          }
+        } catch (e) {
+          if (!silent) showToast("更新廠商名單失敗，請確認網路後重試。", "error");
+        }
+      }
+
+      function switchOcrSubtab(subKey) {
+        var map = {
+          scan: { btn: dom.ocrsubScanBtn, panel: dom.ocrpanelScan },
+          master: { btn: dom.ocrsubMasterBtn, panel: dom.ocrpanelMaster },
+          po: { btn: dom.ocrsubPoBtn, panel: dom.ocrpanelPo },
+          history: { btn: dom.ocrsubHistoryBtn, panel: dom.ocrpanelHistory }
+        };
+        Object.keys(map).forEach(function (k) {
+          map[k].btn.className = "subtab-btn" + (k === subKey ? " is-active" : "");
+          map[k].panel.hidden = k !== subKey;
+        });
+        if (subKey === "master") loadSupplierDropdown(true);
         if (subKey === "history") renderOfflineDrafts();
+      }
+
+      function switchTransferSubtab(subKey) {
+        var map = {
+          upload: { btn: dom.transfersubUploadBtn, panel: dom.transferpanelUpload },
+          history: { btn: dom.transfersubHistoryBtn, panel: dom.transferpanelHistory }
+        };
+        Object.keys(map).forEach(function (k) {
+          map[k].btn.className = "subtab-btn" + (k === subKey ? " is-active" : "");
+          map[k].panel.hidden = k !== subKey;
+        });
       }
 
       function unlockApp(authData) {
@@ -1885,14 +1993,25 @@
           showToast("連線異常，請稍後再試。", "error");
         }
       });
+      dom.headerHistoryBtn.addEventListener("click", function () {
+        if (!state.authorized) return;
+        switchTab("ocr");
+        switchOcrSubtab("history");
+        dom.historyFetchBtn.click();
+      });
+      dom.ocrsubScanBtn.addEventListener("click", function () { switchOcrSubtab("scan"); });
+      dom.ocrsubMasterBtn.addEventListener("click", function () { switchOcrSubtab("master"); });
+      dom.ocrsubPoBtn.addEventListener("click", function () { switchOcrSubtab("po"); });
+      dom.ocrsubHistoryBtn.addEventListener("click", function () { switchOcrSubtab("history"); });
+      dom.transfersubUploadBtn.addEventListener("click", function () { switchTransferSubtab("upload"); });
+      dom.transfersubHistoryBtn.addEventListener("click", function () { switchTransferSubtab("history"); });
+      dom.refreshSuppliersBtn.addEventListener("click", function () { loadSupplierDropdown(false); });
       dom.subtabPrepBtn.addEventListener("click", function () { switchSubtab("prep"); });
       dom.subtabBlindBtn.addEventListener("click", function () { switchSubtab("blind"); });
-      dom.subtabPoBtn.addEventListener("click", function () { switchSubtab("po"); });
       dom.subtabTasksBtn.addEventListener("click", function () { switchSubtab("tasks"); });
       dom.subtabCashBtn.addEventListener("click", function () { switchSubtab("cash"); });
       dom.subtabEquipBtn.addEventListener("click", function () { switchSubtab("equip"); });
       dom.subtabLogbookBtn.addEventListener("click", function () { switchSubtab("logbook"); });
-      dom.subtabHistoryBtn.addEventListener("click", function () { switchSubtab("history"); });
 
       /* 分廠商叫貨、主檔新增、交班日誌與個人紀錄事件 */
       function renderPoSuggestList() {
@@ -2030,6 +2149,7 @@
           dom.supContact.value = "";
           dom.supLineHint.value = "";
           dom.supDeliveryDays.value = "";
+          if (state.role === "CEO") loadSupplierDropdown(true);
         });
       });
 
@@ -2038,7 +2158,7 @@
         if (!name) { showToast("請輸入品項名稱。", "error"); return; }
         submitWithGuard(dom.itemSubmitBtn, "送出品項與價格申請", "ITEM_MASTER_UPSERT", {
           item_name: name,
-          supplier_name: dom.itemSupplierInp.value.trim() || "未分類廠商",
+          supplier_name: dom.itemSupplierSelect.value || "未分類廠商",
           stock_type: dom.itemStockType.value,
           unit: dom.itemUnitInp.value.trim() || "份",
           unit_cost: Math.max(0, Number(dom.itemCostInp.value) || 0),
@@ -2103,14 +2223,14 @@
         });
       });
 
-      function renderMyHistory(rows) {
-        while (dom.historyListContainer.firstChild) dom.historyListContainer.removeChild(dom.historyListContainer.firstChild);
+      function renderHistoryRows(containerEl, rows, emptyText, onRefresh) {
+        while (containerEl.firstChild) containerEl.removeChild(containerEl.firstChild);
         if (!Array.isArray(rows) || !rows.length) {
           var empty = document.createElement("div");
           empty.className = "status-banner";
           empty.style.marginBottom = "0";
-          empty.textContent = "近 7 天尚無您本人上傳之紀錄。";
-          dom.historyListContainer.appendChild(empty);
+          empty.textContent = emptyText;
+          containerEl.appendChild(empty);
           return;
         }
         rows.forEach(function (r) {
@@ -2157,7 +2277,7 @@
                 comment: "員工於個人紀錄清單自行修正數值"
               }, function () {
                 showToast("✅ 已完成數值修正並寫入不可篡改稽核紀錄！", "success");
-                dom.historyFetchBtn.click();
+                if (typeof onRefresh === "function") onRefresh();
               });
             });
 
@@ -2183,14 +2303,27 @@
             editRow.appendChild(delBtn);
             card.appendChild(editRow);
           }
-          dom.historyListContainer.appendChild(card);
+          containerEl.appendChild(card);
         });
       }
 
       dom.historyFetchBtn.addEventListener("click", function () {
         submitWithGuard(dom.historyFetchBtn, "🔄 載入我的近 7 天紀錄", "MY_SUBMISSIONS_LIST", {}, function (data) {
-          renderMyHistory((data && data.history) || []);
+          renderHistoryRows(dom.historyListContainer, (data && data.history) || [], "近 7 天尚無您本人上傳之紀錄。", function () {
+            dom.historyFetchBtn.click();
+          });
           showToast("✅ 已載入個人近 7 天上傳紀錄！", "success");
+        });
+      });
+
+      dom.transferHistoryFetchBtn.addEventListener("click", function () {
+        submitWithGuard(dom.transferHistoryFetchBtn, "🔄 載入我的轉帳紀錄", "MY_SUBMISSIONS_LIST", {}, function (data) {
+          var all = (data && Array.isArray(data.history)) ? data.history : [];
+          var transferOnly = all.filter(function (r) { return r && r.type_label === "轉帳水單"; });
+          renderHistoryRows(dom.transferHistoryListContainer, transferOnly, "近 7 天尚無您本人上傳之轉帳水單紀錄。", function () {
+            dom.transferHistoryFetchBtn.click();
+          });
+          showToast("✅ 已載入個人轉帳水單紀錄（共 " + transferOnly.length + " 筆）！", "success");
         });
       });
 
