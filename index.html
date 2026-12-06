@@ -509,6 +509,7 @@
         <span class="header-brand-sub">三重創始店｜現場營運端</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <a id="header-dashboard-btn" href="./dashboard/index.html?v=521" class="subtab-btn" hidden style="min-height:36px;padding:6px 12px;text-decoration:none;border-color:var(--amber);color:var(--amber);font-weight:700;white-space:nowrap;">📊 戰情室</a>
         <div class="staff-pill" style="max-width:none;">
           <img id="staff-avatar" class="staff-avatar" alt="夥伴頭像">
           <div class="staff-meta">
@@ -1153,11 +1154,11 @@
       <section id="panel-dashboard" role="tabpanel" hidden>
         <div class="card">
           <h2 class="section-title">營運戰情與熔斷監控中心</h2>
-          <p id="dashboard-role-desc" class="section-desc">依您的授權層級提供門市營運關鍵指標與執行長戰情室入口。</p>
+          <p id="dashboard-role-desc" class="section-desc">依您的授權層級提供門市營運關鍵指標與戰情室入口。</p>
           <div class="status-banner is-info">
-            主要成本（食材＋人事）紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差可點擊下方按鈕進入戰情儀表板檢視。
+            主要成本（食材＋人事）紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差可點擊下方按鈕進入戰情室檢視。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=520" hidden>前往戰情儀表板與審核中心</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=521" hidden>前往戰情室</a>
         </div>
       </section>
 
@@ -1532,6 +1533,7 @@
         staffAvatar: document.getElementById("staff-avatar"),
         staffName: document.getElementById("staff-name"),
         staffRoleTag: document.getElementById("staff-role-tag"),
+        headerDashboardBtn: document.getElementById("header-dashboard-btn"),
         shiftPhaseBar: document.getElementById("shift-phase-bar"),
         quick86Input: document.getElementById("quick-86-input"),
         quick86Btn: document.getElementById("quick-86-btn"),
@@ -1855,7 +1857,6 @@
             { tab: "daily", icon: "❄️", label: "冰箱溫控巡檢", phases: ["OPEN", "CLOSE"] },
             { tab: "ocr", subOcr: "history", icon: "🗂️", label: "我的紀錄", autoFetchHistory: true },
             { tab: "schedule", icon: "🗓️", label: "班表／休假／薪資" },
-            { tab: "dashboard", icon: "📊", label: "執行長戰情室" },
             { tab: "transfer", icon: "💸", label: "會計轉帳憑證" },
             { tab: "ops", subOps: "equip", icon: "🔧", label: "設備叫修報備" }
           ];
@@ -2196,6 +2197,8 @@
 
         dom.saasClockinBar.hidden = !(state.featuresConfig && state.featuresConfig.enable_clock_in === true);
 
+        var canViewDash = (state.role === "CEO" || state.role === "MANAGER" || state.role === "TRAINEE_MANAGER" || state.role === "ACCOUNTANT");
+        if (dom.headerDashboardBtn) dom.headerDashboardBtn.hidden = !canViewDash;
         if (state.role === "CEO") {
           dom.dashboardRoleDesc.textContent = "執行長全權檢視：支援電腦寬螢幕與手機切換版，含戰情總覽、AI 單據左圖右表雙重覆核、後台 SKU/BOM 與全員執行歷程。";
           dom.openDashboardLink.hidden = false;
