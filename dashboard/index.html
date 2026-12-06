@@ -495,23 +495,27 @@
             </div>
           </div>
 
-          <!-- 後台子頁 3：薪資單雙重審核建檔（會計初審 → 執行長複審發放） -->
+          <!-- 後台子頁 3：薪資單雙重審核與自動精算（僅執行長與會計可見） -->
           <div id="bo-panel-payroll" hidden>
             <div class="kpi-box" style="margin-bottom:12px;">
-              <div class="card-title">💰 建立／審核月薪資單（會計初審 → 執行長複審發放鎖定）</div>
-              <p class="card-desc">會計送出後為「已初審待執行長複審」，執行長送出或核准後正式發放，夥伴僅能於現場營運端查看本人薪資單。</p>
+              <div class="card-title">💰 台灣薪資自動精算與雙重審核（僅執行長與會計可見）</div>
+              <p class="card-desc">支援「一鍵依班表＋國定假日＋勞健保級距自動試算」或手動微調；薪資資料嚴格鎖定僅執行長與會計可存取。</p>
               <div class="row-flex" style="margin-bottom:8px;">
                 <input id="pay-month" class="input-ctrl" type="month">
+                <button id="pay-autocalc-btn" type="button" class="btn btn-amber">⚡ 一鍵自動試算本月全體薪資</button>
+                <button id="pay-bank-csv-btn" type="button" class="btn">📥 匯出銀行薪轉與勞健保總表 CSV</button>
+                <button id="bo-pay-reload-btn" type="button" class="btn">🔄 重新整理列表</button>
+              </div>
+              <div class="row-flex" style="margin-bottom:8px;">
                 <input id="pay-uid" class="input-ctrl" type="text" placeholder="夥伴 LINE User ID">
                 <input id="pay-name" class="input-ctrl" type="text" placeholder="夥伴姓名">
                 <input id="pay-base" class="input-ctrl" type="number" placeholder="本薪" style="width:100px;">
                 <input id="pay-ot" class="input-ctrl" type="number" placeholder="加班費" style="width:90px;">
                 <input id="pay-bonus" class="input-ctrl" type="number" placeholder="津貼獎金" style="width:90px;">
                 <input id="pay-ded" class="input-ctrl" type="number" placeholder="扣款" style="width:90px;">
-                <button id="pay-save-btn" type="button" class="btn btn-amber">儲存並送審／發放</button>
+                <button id="pay-save-btn" type="button" class="btn btn-amber">手動儲存／發放</button>
               </div>
             </div>
-            <button id="bo-pay-reload-btn" type="button" class="btn" style="margin-bottom:8px;">🔄 重新整理薪資單列表</button>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>月份</th><th>姓名</th><th>本薪</th><th>加班/津貼</th><th>扣款</th><th>實發淨額</th><th>審核狀態</th></tr></thead>
@@ -1293,6 +1297,26 @@
             link.textContent = "🔍 放大檢視原圖";
             leftBox.appendChild(img);
             leftBox.appendChild(link);
+          } else if (item.storage_path) {
+            var signBtn = document.createElement("button");
+            signBtn.type = "button";
+            signBtn.className = "btn btn-amber";
+            signBtn.style.margin = "18px 0";
+            signBtn.textContent = "🔒 載入永久加密原圖";
+            signBtn.addEventListener("click", async function () {
+              signBtn.disabled = true;
+              try {
+                var sr = await callGateway("EVIDENCE_SIGNED_URL_FETCH", { storage_path: item.storage_path });
+                var sUrl = sr.ok && sr.data && ((sr.data.data && sr.data.data.signed_url) || sr.data.signed_url);
+                if (sUrl && /^https:\/\//i.test(sUrl)) {
+                  clearNode(leftBox);
+                  var sImg = document.createElement("img"); sImg.src = sUrl; sImg.alt = "永久留存原圖"; sImg.className = "review-img";
+                  var sLink = document.createElement("a"); sLink.href = sUrl; sLink.target = "_blank"; sLink.rel = "noopener noreferrer"; sLink.className = "btn"; sLink.textContent = "🔍 放大檢視原圖（1小時有效）";
+                  leftBox.appendChild(sImg); leftBox.appendChild(sLink);
+                } else { showToast("無法載入原圖，請確認檔案是否存在。"); signBtn.disabled = false; }
+              } catch (e) { showToast("簽發安全原圖連結失敗。"); signBtn.disabled = false; }
+            });
+            leftBox.appendChild(signBtn);
           } else {
             var noImg = document.createElement("div");
             noImg.className = "card-desc";
@@ -1316,6 +1340,37 @@
           desc.style.margin = "8px 0";
           desc.style.fontSize = "14px";
           desc.textContent = (item.text || "") + (item.submitted_by ? ("（填報人：" + item.submitted_by + "）") : "");
+
+          var ocrList = Array.isArray(item.parsed_items) ? item.parsed_items : (Array.isArray(item.ai_items_json) ? item.ai_items_json : []);
+          var ocrWrap = null;
+          if (ocrList.length) {
+            ocrWrap = document.createElement("div");
+            ocrWrap.className = "table-wrap";
+            ocrWrap.style.margin = "8px 0";
+            if (item.ai_math_mismatch) {
+              var warn = document.createElement("div");
+              warn.className = "badge badge-red";
+              warn.style.marginBottom = "6px";
+              warn.textContent = "⚠️ AI 偵測明細加總與單據總金額不符，請核對原圖後再核准！";
+              ocrWrap.appendChild(warn);
+            }
+            var tbl = document.createElement("table"); tbl.className = "acct-table";
+            var thd = document.createElement("thead"); var trH = document.createElement("tr");
+            ["品項", "單位", "數量", "單價", "金額"].forEach(function (h, idx) {
+              var th = document.createElement("th"); if (idx >= 2) th.className = "num"; th.textContent = h; trH.appendChild(th);
+            });
+            thd.appendChild(trH); tbl.appendChild(thd);
+            var tbd = document.createElement("tbody");
+            ocrList.forEach(function (li) {
+              var tr = document.createElement("tr");
+              [li.name || "--", li.unit || "份", String(li.qty || 0), fmtCurrency(li.unit_price || 0), fmtCurrency(li.line_amount || (Number(li.qty||0)*Number(li.unit_price||0)))].forEach(function (v, idx) {
+                var td = document.createElement("td"); if (idx >= 2) td.className = "num"; td.textContent = v; tr.appendChild(td);
+              });
+              tbd.appendChild(tr);
+            });
+            tbl.appendChild(tbd);
+            ocrWrap.appendChild(tbl);
+          }
 
           var actRow = document.createElement("div");
           actRow.className = "row-flex";
@@ -1364,7 +1419,7 @@
           rejBtn.addEventListener("click", function () { sendDec("REJECTED", rejBtn); });
 
           actRow.appendChild(commentInp); actRow.appendChild(okBtn); actRow.appendChild(rejBtn);
-          rightBox.appendChild(head); rightBox.appendChild(desc); rightBox.appendChild(actRow);
+          rightBox.appendChild(head); rightBox.appendChild(desc); if (ocrWrap) rightBox.appendChild(ocrWrap); rightBox.appendChild(actRow);
           split.appendChild(leftBox); split.appendChild(rightBox);
           card.appendChild(split);
           dom.approvalListWrap.appendChild(card);
@@ -1825,7 +1880,39 @@
           liff.login({ redirectUri: window.location.href });
           return;
         }
-        bootDashboard();
+        var payAutoCalcBtn = document.getElementById("pay-autocalc-btn");
+      if (payAutoCalcBtn) payAutoCalcBtn.addEventListener("click", async function () {
+        payAutoCalcBtn.disabled = true;
+        try {
+          var pm = dom.payMonth.value || twToday.slice(0, 7);
+          var r = await callGateway("HR_PAYROLL_AUTO_CALC", { pay_month: pm });
+          var cnt = (r.ok && r.data && ((r.data.data && r.data.data.calculated_count) || r.data.calculated_count)) || 0;
+          if (r.ok) { showToast("⚡ 已依班表、國定假日與勞健保自動試算 " + cnt + " 位夥伴薪資！"); loadPayrollTable(); }
+          else showToast("薪資試算失敗，請確認執行長或會計權限。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { payAutoCalcBtn.disabled = false; }
+      });
+
+      var payBankCsvBtn = document.getElementById("pay-bank-csv-btn");
+      if (payBankCsvBtn) payBankCsvBtn.addEventListener("click", async function () {
+        payBankCsvBtn.disabled = true;
+        try {
+          var pm = dom.payMonth.value || twToday.slice(0, 7);
+          var r = await callGateway("HR_PAYROLL_BANK_CSV", { pay_month: pm });
+          var csv = r.ok && r.data && ((r.data.data && r.data.data.csv_content) || r.data.csv_content);
+          if (typeof csv === "string") {
+            var clean = sanitizeCsvFormula(csv);
+            var blob = new Blob(["\uFEFF" + clean], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a"); a.href = url; a.download = "zks_payroll_bank_" + pm + ".csv";
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast("✅ 已匯出銀行薪轉與勞健保總表 CSV！");
+          } else showToast("匯出失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { payBankCsvBtn.disabled = false; }
+      });
+
+      bootDashboard();
       });
       dom.layoutToggleBtn.addEventListener("click", function () {
         if (window.innerWidth < 1024) {
@@ -2451,6 +2538,38 @@
           switchBoTab("sku");
           showToast("🔒 已確認交付並永久關閉新店開通嫁接中心！");
         }
+      });
+
+      var payAutoCalcBtn = document.getElementById("pay-autocalc-btn");
+      if (payAutoCalcBtn) payAutoCalcBtn.addEventListener("click", async function () {
+        payAutoCalcBtn.disabled = true;
+        try {
+          var pm = dom.payMonth.value || twToday.slice(0, 7);
+          var r = await callGateway("HR_PAYROLL_AUTO_CALC", { pay_month: pm });
+          var cnt = (r.ok && r.data && ((r.data.data && r.data.data.calculated_count) || r.data.calculated_count)) || 0;
+          if (r.ok) { showToast("⚡ 已依班表、國定假日與勞健保自動試算 " + cnt + " 位夥伴薪資！"); loadPayrollTable(); }
+          else showToast("薪資試算失敗，請確認執行長或會計權限。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { payAutoCalcBtn.disabled = false; }
+      });
+
+      var payBankCsvBtn = document.getElementById("pay-bank-csv-btn");
+      if (payBankCsvBtn) payBankCsvBtn.addEventListener("click", async function () {
+        payBankCsvBtn.disabled = true;
+        try {
+          var pm = dom.payMonth.value || twToday.slice(0, 7);
+          var r = await callGateway("HR_PAYROLL_BANK_CSV", { pay_month: pm });
+          var csv = r.ok && r.data && ((r.data.data && r.data.data.csv_content) || r.data.csv_content);
+          if (typeof csv === "string") {
+            var clean = sanitizeCsvFormula(csv);
+            var blob = new Blob(["\uFEFF" + clean], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a"); a.href = url; a.download = "zks_payroll_bank_" + pm + ".csv";
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast("✅ 已匯出銀行薪轉與勞健保總表 CSV！");
+          } else showToast("匯出失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { payBankCsvBtn.disabled = false; }
       });
 
       bootDashboard();
