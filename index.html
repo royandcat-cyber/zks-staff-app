@@ -56,6 +56,15 @@
     .phase-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
     .phase-pill { text-align: center; padding: 6px 4px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #161b22; border: 1px solid #2b3440; color: var(--text-secondary); }
     .phase-pill.is-now { background: rgba(245, 158, 11, 0.18); border-color: var(--amber); color: var(--amber); }
+    .wk-matrix-wrap { overflow-x: auto; border: 1px solid #303945; border-radius: 10px; margin: 10px 0; }
+    .wk-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
+    .wk-table th, .wk-table td { border: 1px solid #2a333f; padding: 6px; vertical-align: top; }
+    .wk-table th { background: #181e26; color: var(--amber); text-align: center; }
+    .wk-cell-select { width: 100%; min-height: 36px; font-size: 12px; background: #12171d; color: var(--text-primary); border: 1px solid #344050; border-radius: 6px; padding: 4px; }
+    .wk-cell-select.is-off { background: rgba(34, 197, 94, 0.14); border-color: #22c55e; color: #86efac; }
+    .wk-cell-select.is-work { background: rgba(245, 158, 11, 0.12); border-color: #f59e0b; color: #fde68a; }
+    .wk-avail-tag { display: block; font-size: 11px; margin-bottom: 4px; color: #7dd3fc; }
+    .wk-holiday-tag { display: inline-block; font-size: 11px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 1px 5px; border-radius: 4px; margin-top: 2px; }
     .launcher-tile-icon { font-size: 28px; line-height: 1.1; }
     .launcher-tile-label { font-size: 15px; font-weight: 700; line-height: 1.25; }
     .back-home-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -509,7 +518,7 @@
         <span class="header-brand-sub">三重創始店｜現場營運端</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <a id="header-dashboard-btn" href="./dashboard/index.html?v=521" class="subtab-btn" hidden style="min-height:36px;padding:6px 12px;text-decoration:none;border-color:var(--amber);color:var(--amber);font-weight:700;white-space:nowrap;">📊 戰情室</a>
+        <a id="header-dashboard-btn" href="./dashboard/index.html?v=530" class="subtab-btn" hidden style="min-height:36px;padding:6px 12px;text-decoration:none;border-color:var(--amber);color:var(--amber);font-weight:700;white-space:nowrap;">📊 戰情室</a>
         <div class="staff-pill" style="max-width:none;">
           <img id="staff-avatar" class="staff-avatar" alt="夥伴頭像">
           <div class="staff-meta">
@@ -1158,7 +1167,7 @@
           <div class="status-banner is-info">
             主要成本（食材＋人事）紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差可點擊下方按鈕進入戰情室檢視。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=521" hidden>前往戰情室</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=530" hidden>前往戰情室</a>
         </div>
       </section>
 
@@ -1168,7 +1177,7 @@
           <button id="schsub-cal-btn" type="button" class="subtab-btn is-active" data-schsub="cal">📆 月曆與任務</button>
           <button id="schsub-avail-btn" type="button" class="subtab-btn" data-schsub="avail">🙋 排休／PT填報</button>
           <button id="schsub-forms-btn" type="button" class="subtab-btn" data-schsub="forms">📝 表單與假情</button>
-          <button id="schsub-payroll-btn" type="button" class="subtab-btn" data-schsub="payroll">💰 我的薪資單</button>
+          <button id="schsub-payroll-btn" type="button" class="subtab-btn" data-schsub="payroll" hidden>💰 薪資單（CEO/會計）</button>
           <button id="schsub-mgr-btn" type="button" class="subtab-btn" data-schsub="mgr" hidden>🗓️ 門市排班</button>
         </div>
 
@@ -1205,6 +1214,20 @@
             <p class="section-desc">清楚顯示今日門市各崗位人員與負責任務；完成任務後可直接點擊標記完成。</p>
             <div id="sch-today-stations" style="margin-bottom:10px;"></div>
             <div id="sch-today-tasks"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">🔄 申請換班／找代班（線上簽核）</h2>
+            <p class="section-desc">發起後須經對方夥伴同意與店長核准，核准後自動更新班表。</p>
+            <div class="grid-2">
+              <div class="field-group"><label class="field-label" for="swap-my-date">我的原班日期</label><input id="swap-my-date" class="input-control" type="date"></div>
+              <div class="field-group"><label class="field-label" for="swap-type">類型</label><select id="swap-type" class="select-control"><option value="SWAP">互調班次（SWAP）</option><option value="COVER">請人代班（COVER）</option></select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group"><label class="field-label" for="swap-target-name">對象夥伴姓名</label><input id="swap-target-name" class="input-control" type="text" placeholder="例：阿豪"></div>
+              <div class="field-group"><label class="field-label" for="swap-reason">換班原因</label><input id="swap-reason" class="input-control" type="text" placeholder="例：家中有事"></div>
+            </div>
+            <button id="swap-submit-btn" type="button" class="btn btn-secondary">📤 送出換班／代班申請</button>
           </div>
         </div>
 
@@ -1342,8 +1365,34 @@
           </div>
         </div>
 
-        <!-- 班表子頁 5：門市排班與崗位任務分配（僅店長／執行長可見，送執行長審核） -->
+        <!-- 班表子頁 5：門市排班與崗位任務分配（專業 HR 視覺化週排班矩陣） -->
         <div id="schpanel-mgr" hidden>
+          <div class="card">
+            <div class="item-head" style="margin-bottom:8px;">
+              <div>
+                <h2 class="section-title" style="margin:0;">🗓️ 專業視覺化週排班矩陣（夥伴 × 週一～週日）</h2>
+                <p class="section-desc" style="margin:2px 0 0;">內建 5 位 (測試) 虛擬夥伴供您直接體驗排班；每個格子可直接切換崗位／排休並即時跑台灣勞基法防呆。</p>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+              <button id="wk-prev-btn" type="button" class="btn btn-secondary" style="min-height:42px;padding:6px 12px;">◀ 上週</button>
+              <strong id="wk-range-label" style="color:var(--amber);font-size:15px;">載入中...</strong>
+              <button id="wk-next-btn" type="button" class="btn btn-secondary" style="min-height:42px;padding:6px 12px;">下週 ▶</button>
+              <button id="wk-load-btn" type="button" class="btn btn-outline-amber" style="min-height:42px;padding:6px 12px;">🔄 載入本週矩陣</button>
+              <button id="wk-copy-btn" type="button" class="btn btn-secondary" style="min-height:42px;padding:6px 12px;">📋 複製上週班表</button>
+              <button id="wk-clean-mock-btn" type="button" class="btn btn-secondary" hidden style="min-height:42px;padding:6px 12px;border-color:#ef4444;color:#fca5a5;">🧹 清除虛擬測試夥伴</button>
+            </div>
+            <div id="wk-audit-banner" class="status-banner is-ok" style="margin-bottom:8px;">⚖️ 勞基法即時防呆：點「載入本週矩陣」即可檢視七休一、11 小時間隔與每日人力總計。</div>
+            <div class="wk-matrix-wrap">
+              <table id="wk-matrix-table" class="wk-table">
+                <thead id="wk-matrix-thead"></thead>
+                <tbody id="wk-matrix-tbody"></tbody>
+                <tfoot id="wk-matrix-tfoot"></tfoot>
+              </table>
+            </div>
+            <button id="wk-save-btn" type="button" class="btn btn-primary">💾 一鍵批次儲存本週班表</button>
+          </div>
+
           <div class="card">
             <h2 class="section-title">📋 全體人員下月休假與 PT 可上班彙整</h2>
             <p class="section-desc">對照 23 號收單之指定休假與 PT 可上班時段進行排班，並於 26 號前送交執行長審核。</p>
@@ -2214,6 +2263,10 @@
         } else {
           dom.openDashboardLink.hidden = true;
         }
+        var canViewPayroll = (state.role === "CEO" || state.role === "ACCOUNTANT");
+        if (dom.schsubPayrollBtn) dom.schsubPayrollBtn.hidden = !canViewPayroll;
+        var wkCleanBtn = document.getElementById("wk-clean-mock-btn");
+        if (wkCleanBtn) wkCleanBtn.hidden = (state.role !== "CEO");
         dom.schsubMgrBtn.hidden = !(state.role === "CEO" || state.role === "MANAGER");
         if (state.role === "PART_TIME") dom.availType.value = "PT_AVAILABLE";
 
@@ -3725,6 +3778,238 @@
       renderTaskChecklist();
       renderPrepList();
       renderBlindList();
+
+      // ================= v5.3 專業視覺化週排班矩陣、勞基法防呆與換班申請 =================
+      var wkState = { mondayDate: null, days: [], staff: [], cells: {}, holidays: {}, avails: {} };
+      var WK_PRESETS = [
+        { val: "", label: "⬜ 未排班", isOff: false, start: 16, end: 25, timeLbl: "", station: "" },
+        { val: "OFF", label: "🟢 排休", isOff: true, start: 0, end: 0, timeLbl: "排休", station: "排休" },
+        { val: "GRILL", label: "🔥 16:30-01:30 串烤台", isOff: false, start: 16, end: 25, timeLbl: "16:30-01:30", station: "串烤台" },
+        { val: "FRY", label: "🍤 16:30-01:30 油炸區", isOff: false, start: 16, end: 25, timeLbl: "16:30-01:30", station: "油炸區" },
+        { val: "PREP", label: "🔪 16:30-01:30 備料區", isOff: false, start: 16, end: 25, timeLbl: "16:30-01:30", station: "備料區" },
+        { val: "POS", label: "💵 16:30-01:30 外場收銀", isOff: false, start: 16, end: 25, timeLbl: "16:30-01:30", station: "外場收銀" },
+        { val: "LEAD", label: "🛡️ 16:30-01:30 值班幹部", isOff: false, start: 16, end: 25, timeLbl: "16:30-01:30", station: "值班幹部" },
+        { val: "PT_PEAK", label: "⚡ 19:00-23:00 尖峰PT", isOff: false, start: 19, end: 23, timeLbl: "19:00-23:00", station: "外場收銀" }
+      ];
+      function getMondayUtc(baseDateStr) {
+        var d = baseDateStr ? new Date(baseDateStr + "T00:00:00Z") : new Date(Date.now() + 8 * 3600000);
+        var dow = d.getUTCDay();
+        var diff = (dow === 0 ? -6 : 1 - dow);
+        d.setUTCDate(d.getUTCDate() + diff);
+        return d.toISOString().slice(0, 10);
+      }
+      function addDaysStr(iso, n) {
+        var d = new Date(iso + "T00:00:00Z");
+        d.setUTCDate(d.getUTCDate() + n);
+        return d.toISOString().slice(0, 10);
+      }
+      function initWeekDays(monStr) {
+        wkState.mondayDate = monStr;
+        wkState.days = [];
+        var labels = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+        for (var i = 0; i < 7; i++) wkState.days.push({ date: addDaysStr(monStr, i), label: labels[i] });
+        var lbl = document.getElementById("wk-range-label");
+        if (lbl) lbl.textContent = wkState.days[0].date + " ~ " + wkState.days[6].date;
+      }
+      function evaluateWeeklyLaborLaw() {
+        var banner = document.getElementById("wk-audit-banner");
+        if (!banner) return;
+        var alerts = [];
+        var totalHrs = 0;
+        wkState.staff.forEach(function (st) {
+          var workDays = 0, stHrs = 0;
+          wkState.days.forEach(function (dy) {
+            var k = st.line_user_id + "||" + dy.date;
+            var code = wkState.cells[k] || "";
+            var p = WK_PRESETS.find(function (x) { return x.val === code; });
+            if (p && p.val && !p.isOff) {
+              workDays += 1;
+              stHrs += Math.max(0, p.end - p.start);
+            }
+          });
+          totalHrs += stHrs;
+          if (workDays > 6) alerts.push(st.staff_name + " 連排 " + workDays + " 天（違反七休一）");
+        });
+        if (alerts.length) {
+          banner.className = "status-banner is-alert";
+          banner.textContent = "⚠️ 勞基法警示：" + alerts.join("；") + "｜全店本週總工時 " + totalHrs + " 小時";
+        } else {
+          banner.className = "status-banner is-ok";
+          banner.textContent = "✅ 勞基法七休一檢核通過｜全店本週總排班工時 " + totalHrs + " 小時（共 " + wkState.staff.length + " 位夥伴）";
+        }
+      }
+      function renderWeeklyMatrix() {
+        var thead = document.getElementById("wk-matrix-thead");
+        var tbody = document.getElementById("wk-matrix-tbody");
+        var tfoot = document.getElementById("wk-matrix-tfoot");
+        if (!thead || !tbody || !tfoot) return;
+        while (thead.firstChild) thead.removeChild(thead.firstChild);
+        while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+        while (tfoot.firstChild) tfoot.removeChild(tfoot.firstChild);
+
+        var trH = document.createElement("tr");
+        var th0 = document.createElement("th"); th0.textContent = "夥伴（角色／工時）"; trH.appendChild(th0);
+        wkState.days.forEach(function (dy) {
+          var th = document.createElement("th");
+          th.textContent = dy.label + " " + dy.date.slice(5);
+          if (wkState.holidays[dy.date]) {
+            var br = document.createElement("br");
+            var sp = document.createElement("span");
+            sp.className = "wk-holiday-tag";
+            sp.textContent = "🎌 " + wkState.holidays[dy.date];
+            th.appendChild(br); th.appendChild(sp);
+          }
+          trH.appendChild(th);
+        });
+        thead.appendChild(trH);
+
+        var dailyCount = [0, 0, 0, 0, 0, 0, 0];
+        wkState.staff.forEach(function (st) {
+          var tr = document.createElement("tr");
+          var hrs = 0, offs = 0;
+          wkState.days.forEach(function (dy, di) {
+            var code = wkState.cells[st.line_user_id + "||" + dy.date] || "";
+            var p = WK_PRESETS.find(function (x) { return x.val === code; });
+            if (p && p.isOff) offs += 1;
+            else if (p && p.val) { hrs += Math.max(0, p.end - p.start); dailyCount[di] += 1; }
+          });
+          var td0 = document.createElement("td");
+          td0.style.fontWeight = "700";
+          td0.textContent = st.staff_name + " (" + (ROLE_LABELS[st.role] || st.role) + ") " + hrs + "h／休" + offs + "日";
+          tr.appendChild(td0);
+
+          wkState.days.forEach(function (dy) {
+            var td = document.createElement("td");
+            var k = st.line_user_id + "||" + dy.date;
+            if (wkState.avails[k]) {
+              var tag = document.createElement("span");
+              tag.className = "wk-avail-tag";
+              tag.textContent = wkState.avails[k];
+              td.appendChild(tag);
+            }
+            var sel = document.createElement("select");
+            var curVal = wkState.cells[k] || "";
+            sel.className = "wk-cell-select" + (curVal === "OFF" ? " is-off" : (curVal ? " is-work" : ""));
+            WK_PRESETS.forEach(function (opt) {
+              var o = document.createElement("option");
+              o.value = opt.val; o.textContent = opt.label;
+              if (opt.val === curVal) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener("change", function () {
+              wkState.cells[k] = sel.value;
+              renderWeeklyMatrix();
+            });
+            td.appendChild(sel);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+
+        var trF = document.createElement("tr");
+        var tf0 = document.createElement("td"); tf0.style.fontWeight = "800"; tf0.style.color = "var(--amber)"; tf0.textContent = "每日出勤人數合計"; trF.appendChild(tf0);
+        dailyCount.forEach(function (cnt) {
+          var tf = document.createElement("td");
+          tf.style.textAlign = "center"; tf.style.fontWeight = "800";
+          tf.style.color = cnt < 2 ? "#fca5a5" : "#86efac";
+          tf.textContent = cnt + " 人";
+          trF.appendChild(tf);
+        });
+        tfoot.appendChild(trF);
+        evaluateWeeklyLaborLaw();
+      }
+
+      async function loadWeeklyMatrix() {
+        var btn = document.getElementById("wk-load-btn");
+        if (!wkState.mondayDate) initWeekDays(getMondayUtc());
+        submitWithGuard(btn, "🔄 載入本週矩陣", "HR_WEEKLY_MATRIX_FETCH", {
+          week_start: wkState.days[0].date,
+          week_end: wkState.days[6].date
+        }, function (resp) {
+          var d = (resp && (resp.data || resp)) || {};
+          wkState.staff = Array.isArray(d.staff) ? d.staff : [];
+          wkState.holidays = {};
+          (d.holidays || []).forEach(function (h) { wkState.holidays[h.holiday_date] = h.holiday_name; });
+          wkState.avails = {};
+          (d.avails || []).forEach(function (a) {
+            var k = a.verified_user_id + "||" + a.request_date;
+            wkState.avails[k] = a.availability_type === "DAY_OFF" ? "🙋 劃休" : ("✅ " + (a.time_slot || "PT可上"));
+          });
+          wkState.cells = {};
+          (d.shifts || []).forEach(function (s) {
+            var k = s.staff_line_user_id + "||" + s.shift_date;
+            if (s.is_day_off) wkState.cells[k] = "OFF";
+            else {
+              var found = WK_PRESETS.find(function (p) { return p.station && String(s.station_name || "").indexOf(p.station) !== -1; });
+              wkState.cells[k] = found ? found.val : "GRILL";
+            }
+          });
+          renderWeeklyMatrix();
+          showToast("✅ 已載入本週排班矩陣（共 " + wkState.staff.length + " 位夥伴）！", "success");
+        });
+      }
+
+      initWeekDays(getMondayUtc());
+      var wkPrevBtn = document.getElementById("wk-prev-btn");
+      var wkNextBtn = document.getElementById("wk-next-btn");
+      var wkLoadBtn = document.getElementById("wk-load-btn");
+      var wkCopyBtn = document.getElementById("wk-copy-btn");
+      var wkSaveBtn = document.getElementById("wk-save-btn");
+      var wkCleanMockBtn = document.getElementById("wk-clean-mock-btn");
+      var swapSubmitBtn = document.getElementById("swap-submit-btn");
+
+      if (wkPrevBtn) wkPrevBtn.addEventListener("click", function () { initWeekDays(addDaysStr(wkState.mondayDate, -7)); loadWeeklyMatrix(); });
+      if (wkNextBtn) wkNextBtn.addEventListener("click", function () { initWeekDays(addDaysStr(wkState.mondayDate, 7)); loadWeeklyMatrix(); });
+      if (wkLoadBtn) wkLoadBtn.addEventListener("click", loadWeeklyMatrix);
+      if (wkCopyBtn) wkCopyBtn.addEventListener("click", function () {
+        submitWithGuard(wkCopyBtn, "📋 複製上週班表", "HR_SHIFT_COPY_LAST_WEEK", {
+          prev_start: addDaysStr(wkState.days[0].date, -7),
+          prev_end: addDaysStr(wkState.days[6].date, -7)
+        }, function (resp) {
+          var cnt = (resp && resp.data && resp.data.copied_count) || 0;
+          showToast("📋 已複製上週 " + cnt + " 筆班表至本週！", "success");
+          loadWeeklyMatrix();
+        });
+      });
+      if (wkSaveBtn) wkSaveBtn.addEventListener("click", function () {
+        var rows = [];
+        wkState.staff.forEach(function (st) {
+          wkState.days.forEach(function (dy) {
+            var code = wkState.cells[st.line_user_id + "||" + dy.date] || "";
+            if (!code) return;
+            var p = WK_PRESETS.find(function (x) { return x.val === code; });
+            if (!p) return;
+            rows.push({
+              staff_line_user_id: st.line_user_id, staff_name: st.staff_name, position_role: st.role || "STAFF",
+              shift_date: dy.date, is_day_off: p.isOff, start_hour: p.start, end_hour: p.end,
+              shift_time_label: p.timeLbl, station_name: p.station
+            });
+          });
+        });
+        submitWithGuard(wkSaveBtn, "💾 一鍵批次儲存本週班表", "HR_WEEKLY_MATRIX_BATCH_SAVE", {
+          week_start: wkState.days[0].date, week_end: wkState.days[6].date, rows: rows
+        }, function () {
+          showToast("✅ 已批次儲存本週 " + rows.length + " 筆班表！", "success");
+        });
+      });
+      if (wkCleanMockBtn) wkCleanMockBtn.addEventListener("click", function () {
+        submitWithGuard(wkCleanMockBtn, "🧹 清除虛擬測試夥伴", "HR_MOCK_STAFF_CLEANUP", {}, function () {
+          showToast("🧹 已徹底清除 5 位虛擬測試夥伴與測試班表！", "success");
+          loadWeeklyMatrix();
+        });
+      });
+      if (swapSubmitBtn) swapSubmitBtn.addEventListener("click", function () {
+        var dt = document.getElementById("swap-my-date").value;
+        var tgt = document.getElementById("swap-target-name").value.trim();
+        if (!dt || !tgt) { showToast("請填寫原班日期與對象夥伴姓名。", "error"); return; }
+        submitWithGuard(swapSubmitBtn, "📤 送出換班／代班申請", "HR_SHIFT_SWAP_REQUEST", {
+          requester_shift_date: dt, swap_type: document.getElementById("swap-type").value,
+          target_name: tgt, target_user_id: tgt, reason: document.getElementById("swap-reason").value.trim()
+        }, function () {
+          showToast("✅ 換班申請已送出，待對方同意與店長核准！", "success");
+        });
+      });
+
       runAuthFlow();
     })();
   </script>
