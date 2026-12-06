@@ -52,6 +52,10 @@
       padding: 12px 6px; cursor: pointer; text-align: center; transition: border-color .15s, transform .1s;
     }
     .launcher-tile:active { transform: scale(0.97); border-color: var(--amber); }
+    .launcher-tile.is-priority { border-color: var(--amber); background: rgba(245, 158, 11, 0.12); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+    .phase-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .phase-pill { text-align: center; padding: 6px 4px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #161b22; border: 1px solid #2b3440; color: var(--text-secondary); }
+    .phase-pill.is-now { background: rgba(245, 158, 11, 0.18); border-color: var(--amber); color: var(--amber); }
     .launcher-tile-icon { font-size: 28px; line-height: 1.1; }
     .launcher-tile-label { font-size: 15px; font-weight: 700; line-height: 1.25; }
     .back-home-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -505,12 +509,11 @@
         <span class="header-brand-sub">三重創始店｜現場營運端</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <button id="header-history-btn" type="button" class="subtab-btn" style="min-height:34px;padding:4px 10px;">🕒 紀錄</button>
         <div class="staff-pill" style="max-width:none;">
-          <img id="staff-avatar" class="staff-avatar" alt="員工頭像">
+          <img id="staff-avatar" class="staff-avatar" alt="夥伴頭像">
           <div class="staff-meta">
             <span id="staff-name" class="staff-name">驗證中</span>
-            <span id="staff-role-tag" class="staff-role-tag">一般員工</span>
+            <span id="staff-role-tag" class="staff-role-tag">門市夥伴</span>
           </div>
         </div>
       </div>
@@ -529,7 +532,17 @@
             <h2 class="section-title" style="margin:0;">📋 今日工作儀表板</h2>
             <span id="brief-shift-info" class="type-badge is-semi">班別 16:30 - 01:30</span>
           </div>
+          <div id="shift-phase-bar" class="phase-bar">
+            <div class="phase-pill" data-phase="OPEN">16:30 開店</div>
+            <div class="phase-pill" data-phase="PEAK">19:00 尖峰</div>
+            <div class="phase-pill" data-phase="LATE">22:00 宵夜</div>
+            <div class="phase-pill" data-phase="CLOSE">01:30 打烊</div>
+          </div>
           <div id="brief-86-banner" class="status-banner is-alert" hidden style="margin-top:10px;"></div>
+          <div id="quick-86-row" style="display:flex;gap:8px;margin-top:10px;">
+            <input id="quick-86-input" class="input-control" type="text" placeholder="🚫 快報缺貨／86 品項（例：深海魷魚）" style="flex:1;min-height:46px;">
+            <button id="quick-86-btn" type="button" class="btn btn-secondary" style="min-height:46px;white-space:nowrap;">通報 86</button>
+          </div>
           <div id="brief-announcements" style="margin-top:10px;"></div>
           <div style="margin-top:10px;">
             <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--text-secondary);">
@@ -1144,7 +1157,7 @@
           <div class="status-banner is-info">
             主要成本（食材＋人事）紅線（≤ 65% 綠燈／＞ 70% 紅燈）、雙日曆週期對比（區間 A vs. B）、菜單工程矩陣與 AvT 隱形盤差可點擊下方按鈕進入戰情儀表板檢視。
           </div>
-          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=510" hidden>前往戰情儀表板與審核中心</a>
+          <a id="open-dashboard-link" class="btn btn-primary" href="./dashboard/index.html?v=520" hidden>前往戰情儀表板與審核中心</a>
         </div>
       </section>
 
@@ -1519,7 +1532,9 @@
         staffAvatar: document.getElementById("staff-avatar"),
         staffName: document.getElementById("staff-name"),
         staffRoleTag: document.getElementById("staff-role-tag"),
-        headerHistoryBtn: document.getElementById("header-history-btn"),
+        shiftPhaseBar: document.getElementById("shift-phase-bar"),
+        quick86Input: document.getElementById("quick-86-input"),
+        quick86Btn: document.getElementById("quick-86-btn"),
         saasClockinBar: document.getElementById("saas-clockin-bar"),
         homeLauncher: document.getElementById("home-launcher"),
         homePartnerBrief: document.getElementById("home-partner-brief"),
@@ -1805,24 +1820,40 @@
         Object.keys(dom.panels).forEach(function (k) { dom.panels[k].hidden = true; });
       }
 
+      function getCurrentShiftPhase() {
+        var nowT = new Date(Date.now() + 8 * 3600000);
+        var h = nowT.getUTCHours();
+        if (h >= 15 && h < 19) return "OPEN";
+        if (h >= 19 && h < 22) return "PEAK";
+        if (h >= 22 || h === 0) return "LATE";
+        return "CLOSE";
+      }
+
       function renderLauncherGrid() {
         if (!dom.launcherGrid) return;
         while (dom.launcherGrid.firstChild) dom.launcherGrid.removeChild(dom.launcherGrid.firstChild);
         var allowed = ROLE_TABS[state.role] || ROLE_TABS.STAFF;
+        var phase = getCurrentShiftPhase();
+        if (dom.shiftPhaseBar) {
+          Array.prototype.forEach.call(dom.shiftPhaseBar.querySelectorAll(".phase-pill"), function (el) {
+            el.className = "phase-pill" + (el.getAttribute("data-phase") === phase ? " is-now" : "");
+          });
+        }
         var tiles = [];
         if (state.role === "PART_TIME") {
           tiles = [{ tab: "schedule", icon: "📅", label: "我的上班時間" }];
           if (dom.launcherSubtitle) dom.launcherSubtitle.textContent = "工讀生專屬入口：僅顯示個人上班時間與薪資明細。";
         } else {
-          if (dom.launcherSubtitle) dom.launcherSubtitle.textContent = "請直接點選大按鈕進入對應作業畫面（標準班別 16:30 - 01:30）。";
+          if (dom.launcherSubtitle) dom.launcherSubtitle.textContent = "亮橘框為目前時段優先作業；所有單據須經店長以上審核後才入帳計算。";
           var candidates = [
-            { tab: "ocr", subOcr: "scan", icon: "📄", label: "單據掃描／叫貨" },
-            { tab: "ops", subOps: "tasks", icon: "✅", label: "每日固定任務" },
-            { tab: "ops", subOps: "prep", icon: "🍢", label: "備置轉換入庫" },
-            { tab: "ops", subOps: "blind", icon: "🎲", label: "打烊隨機盲盤" },
-            { tab: "ops", subOps: "cash", icon: "💰", label: "日結／錢箱盤點" },
-            { tab: "ops", subOps: "logbook", icon: "📝", label: "交班日誌／急件" },
-            { tab: "daily", icon: "❄️", label: "冰箱溫控巡檢" },
+            { tab: "ocr", subOcr: "scan", icon: "📄", label: "單據掃描／叫貨", phases: ["OPEN", "PEAK"] },
+            { tab: "ops", subOps: "tasks", icon: "✅", label: "每日固定任務", phases: ["OPEN", "CLOSE"] },
+            { tab: "ops", subOps: "prep", icon: "🍢", label: "備置轉換入庫", phases: ["OPEN"] },
+            { tab: "ops", subOps: "blind", icon: "🎲", label: "打烊隨機盲盤", phases: ["CLOSE"] },
+            { tab: "ops", subOps: "cash", icon: "💰", label: "日結／錢箱盤點", phases: ["CLOSE"] },
+            { tab: "ops", subOps: "logbook", icon: "📝", label: "交班日誌／急件", phases: ["LATE", "CLOSE"] },
+            { tab: "daily", icon: "❄️", label: "冰箱溫控巡檢", phases: ["OPEN", "CLOSE"] },
+            { tab: "ocr", subOcr: "history", icon: "🗂️", label: "我的紀錄", autoFetchHistory: true },
             { tab: "schedule", icon: "🗓️", label: "班表／休假／薪資" },
             { tab: "dashboard", icon: "📊", label: "執行長戰情室" },
             { tab: "transfer", icon: "💸", label: "會計轉帳憑證" },
@@ -1835,7 +1866,8 @@
         tiles.forEach(function (tile) {
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "launcher-tile";
+          var isPri = Array.isArray(tile.phases) && tile.phases.indexOf(phase) !== -1;
+          btn.className = "launcher-tile" + (isPri ? " is-priority" : "");
           var ic = document.createElement("span");
           ic.className = "launcher-tile-icon";
           ic.textContent = tile.icon;
@@ -1848,6 +1880,7 @@
             switchTab(tile.tab);
             if (tile.subOps) switchSubtab(tile.subOps);
             if (tile.subOcr) switchOcrSubtab(tile.subOcr);
+            if (tile.autoFetchHistory && dom.historyFetchBtn) dom.historyFetchBtn.click();
           });
           dom.launcherGrid.appendChild(btn);
         });
@@ -2178,7 +2211,6 @@
         } else {
           dom.openDashboardLink.hidden = true;
         }
-        dom.headerHistoryBtn.hidden = (state.role === "PART_TIME");
         dom.schsubMgrBtn.hidden = !(state.role === "CEO" || state.role === "MANAGER");
         if (state.role === "PART_TIME") dom.availType.value = "PT_AVAILABLE";
 
@@ -2647,12 +2679,17 @@
           showToast("連線異常，請稍後再試。", "error");
         }
       });
-      dom.headerHistoryBtn.addEventListener("click", function () {
-        if (!state.authorized) return;
-        switchTab("ocr");
-        switchOcrSubtab("history");
-        dom.historyFetchBtn.click();
-      });
+      if (dom.quick86Btn) {
+        dom.quick86Btn.addEventListener("click", function () {
+          var lbl = dom.quick86Input ? dom.quick86Input.value.trim() : "";
+          if (!lbl) { showToast("請輸入欲回報缺貨／86 的品項名稱。", "error"); return; }
+          submitWithGuard(dom.quick86Btn, "通報 86", "PARTNER_86_QUICK_REPORT", { item_label: lbl }, function () {
+            showToast("🚫 已即時通報缺貨／86 並更新全店橫幅！", "success");
+            if (dom.quick86Input) dom.quick86Input.value = "";
+            loadPartnerHomeSummary();
+          });
+        });
+      }
       dom.ocrsubScanBtn.addEventListener("click", function () { switchOcrSubtab("scan"); });
       dom.ocrsubMasterBtn.addEventListener("click", function () { switchOcrSubtab("master"); });
       dom.ocrsubPoBtn.addEventListener("click", function () { switchOcrSubtab("po"); });
