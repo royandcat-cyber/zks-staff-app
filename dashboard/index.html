@@ -150,6 +150,11 @@
     .timeline-row { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; font-family: ui-monospace, SFMono-Regular, "Noto Sans TC", monospace; }
     .timeline-ts { color: var(--amber); font-weight: 700; margin-right: 8px; }
     .timeline-actor { color: #7dd3fc; font-weight: 700; margin-right: 8px; }
+    .health-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .health-pill { padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #161b22; border: 1px solid var(--border); }
+    .health-pill.is-ok { border-color: #22c55e; color: #86efac; background: rgba(34,197,94,0.12); }
+    .health-pill.is-bad { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,0.14); }
+    .perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 6px; margin: 8px 0; }
 
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #f9fafb; border: 1px solid var(--amber); padding: 10px 16px; border-radius: 10px; font-size: 13px; z-index: 99; }
   </style>
@@ -171,6 +176,8 @@
         <div class="side-sub">三重創始店（ZKS_001）戰情中心</div>
         <nav id="side-nav" class="side-nav">
           <button type="button" class="side-btn is-active" data-mod="overview"><span>📊 戰情總覽</span></button>
+          <button id="side-erp-btn" type="button" class="side-btn" data-mod="erp"><span>📦 ERP 進銷存中心</span></button>
+          <button id="side-acct-btn" type="button" class="side-btn" data-mod="accounting" hidden><span>📒 會計總帳與稅務</span></button>
           <button id="side-review-btn" type="button" class="side-btn" data-mod="reviews"><span>🚨 審核任務中心</span><span id="side-review-cnt" class="badge badge-red">0</span></button>
           <button type="button" class="side-btn" data-mod="backoffice"><span>🗂️ 後台數據管理</span></button>
           <button id="side-timeline-btn" type="button" class="side-btn" data-mod="timeline"><span>📜 全員執行歷程</span></button>
@@ -199,6 +206,8 @@
       <!-- 手機版頂部膠囊選單 -->
       <nav id="mobile-nav" class="mobile-nav">
         <button type="button" class="tab-btn is-active" data-mod="overview">📊 戰情總覽</button>
+        <button id="mob-erp-btn" type="button" class="tab-btn" data-mod="erp">📦 ERP 進銷存</button>
+        <button id="mob-acct-btn" type="button" class="tab-btn" data-mod="accounting" hidden>📒 會計總帳</button>
         <button id="mob-review-btn" type="button" class="tab-btn" data-mod="reviews">🚨 審核任務</button>
         <button type="button" class="tab-btn" data-mod="backoffice">🗂️ 後台數據</button>
         <button id="mob-timeline-btn" type="button" class="tab-btn" data-mod="timeline">📜 執行歷程</button>
@@ -206,6 +215,14 @@
 
       <!-- ================= 模組 1：📊 戰情總覽（一頁集中所有戰情） ================= -->
       <section id="mod-overview" class="grid">
+        <!-- 7 大熔斷線燈號總覽條 ＋ 門市健康總分 -->
+        <div id="health-strip-card" class="card">
+          <div class="row-flex" style="justify-content:space-between;">
+            <h2 class="card-title" style="margin:0;">🚦 門市健康總分與 7 大熔斷線即時燈號</h2>
+            <span id="store-health-score" class="badge badge-green">健康總分 100 / 100</span>
+          </div>
+          <div id="circuit-breaker-strip" class="health-strip"></div>
+        </div>
         <!-- 任務一：單期整合數據快選（本日 / 本週 / 本月 / 今年 / 自選） -->
         <div class="card">
           <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
@@ -395,9 +412,12 @@
             <button type="button" class="tab-btn" data-bo="bom">🍢 菜單BOM配方表</button>
             <button id="bo-leave-tab" type="button" class="tab-btn" data-bo="leave" hidden>📅 夥伴休假額度設置</button>
             <button id="bo-announce-tab" type="button" class="tab-btn" data-bo="announce" hidden>📢 總部公告與簽收</button>
+            <button id="bo-notif-tab" type="button" class="tab-btn" data-bo="notif" hidden>🔔 LINE 通知排程中心</button>
             <button id="bo-payroll-tab" type="button" class="tab-btn" data-bo="payroll" hidden>💰 薪資單雙重審核</button>
             <button id="bo-match-tab" type="button" class="tab-btn" data-bo="match" hidden>🧾 三方對帳與CSV</button>
-            <button id="bo-rbac-tab" type="button" class="tab-btn" data-bo="rbac" hidden>🛡️ 六角色權限名單</button>
+            <button id="bo-rbac-tab" type="button" class="tab-btn" data-bo="rbac" hidden>🛡️ 夥伴帳號名單</button>
+            <button id="bo-roles-tab" type="button" class="tab-btn" data-bo="roles" hidden>🔑 動態角色權限矩陣</button>
+            <button id="bo-onboarding-tab" type="button" class="tab-btn" data-bo="onboarding" hidden>🚀 新店首次開通嫁接</button>
           </div>
 
           <!-- 後台子頁 0：門市營運與財務參數（CEO / MANAGER） -->
@@ -560,7 +580,262 @@
             </div>
             <div id="rbac-list-wrap"></div>
           </div>
+
+          <!-- 後台子頁 6：LINE 通知動態排程中心（免 AI 自由增刪改時間與崗位對象） -->
+          <div id="bo-panel-notif" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">🔔 新增／編輯 LINE 動態通知排程（儲存即自動生效，免透過 AI 修改）</div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="nf-key" class="input-ctrl" type="text" placeholder="排程代碼（留空自動產生）" style="width:180px;">
+                <input id="nf-label" class="input-ctrl" type="text" placeholder="通知名稱（例：週三濾油保養提醒）" style="flex:1;min-width:200px;">
+                <input id="nf-time" class="input-ctrl" type="time" value="16:15" style="width:130px;">
+                <select id="nf-mode" class="select-ctrl">
+                  <option value="ALL_ACTIVE_STAFF">👥 全員固定通知</option>
+                  <option value="TODAY_SHIFT_STATION">📍 依當日班表崗位精準通知</option>
+                  <option value="TODAY_TASK_ASSIGNEE">✅ 依當日派發任務負責人通知</option>
+                  <option value="SPECIFIC_ROLES">🛡️ 指定角色通知</option>
+                  <option value="CUSTOM_USERS">🎯 指定特定夥伴名單</option>
+                </select>
+              </div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="nf-days" class="input-ctrl" type="text" value="MON,TUE,WED,THU,FRI,SAT,SUN" placeholder="發送日（MON..SUN 或 DAY_20,DAY_23）" style="flex:1;">
+                <input id="nf-stations" class="input-ctrl" type="text" placeholder="目標崗位（逗號分隔：串烤台,油炸區）" style="flex:1;">
+                <input id="nf-roles" class="input-ctrl" type="text" value="CEO,MANAGER" placeholder="目標角色（CEO,MANAGER）" style="width:180px;">
+                <input id="nf-task-kw" class="input-ctrl" type="text" placeholder="任務關鍵字（選填）" style="width:150px;">
+              </div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="nf-prefix" class="input-ctrl" type="text" placeholder="自訂推播文案內容..." style="flex:1;">
+                <label style="display:flex;align-items:center;gap:6px;"><input id="nf-enabled" type="checkbox" checked> 啟用</label>
+                <button id="nf-save-btn" type="button" class="btn btn-amber">💾 儲存排程</button>
+                <button id="nf-test-btn" type="button" class="btn">🧪 發送測試推播</button>
+                <button id="nf-reload-btn" type="button" class="btn">🔄 重新載入</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="acct-table">
+                <thead><tr><th>名稱</th><th>時間</th><th>發送日</th><th>對象模式／目標</th><th>狀態</th><th>操作</th></tr></thead>
+                <tbody id="bo-notif-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 後台子頁 7：SaaS 動態角色與權限矩陣（僅 CEO，支援改名＋新增自訂角色） -->
+          <div id="bo-panel-roles" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">🔑 動態角色名稱與權限矩陣（雙模式：編輯 6 預設角色或新增自訂角色）</div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="rl-code" class="input-ctrl" type="text" placeholder="角色代碼（例：CHEF 或 MANAGER）" style="width:200px;">
+                <input id="rl-name" class="input-ctrl" type="text" placeholder="顯示名稱（例：內場主廚）" style="width:200px;">
+                <select id="rl-launcher" class="select-ctrl">
+                  <option value="FULL">現場完整九宮格（FULL）</option>
+                  <option value="MINIMAL_SCHEDULE_ONLY">極簡僅看班表（MINIMAL）</option>
+                </select>
+                <button id="rl-save-btn" type="button" class="btn btn-amber">💾 儲存角色權限</button>
+                <button id="rl-reload-btn" type="button" class="btn">🔄 載入角色表</button>
+              </div>
+              <div class="perm-grid">
+                <label><input id="rl-p-fin" type="checkbox"> 可看財務金額與成本</label>
+                <label><input id="rl-p-dash" type="checkbox"> 可進入戰情室</label>
+                <label><input id="rl-p-erp" type="checkbox"> 可檢視 ERP 進銷存</label>
+                <label><input id="rl-p-acct" type="checkbox"> 可進會計總帳與關帳</label>
+                <label><input id="rl-p-appr" type="checkbox"> 可審核 AI 單據與表單</label>
+                <label><input id="rl-p-set" type="checkbox"> 可改門市設定與 LINE 排程</label>
+                <label><input id="rl-p-rbac" type="checkbox"> 可管理角色與權限名單</label>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="acct-table">
+                <thead><tr><th>代碼</th><th>顯示名稱</th><th>現場模式</th><th>權限摘要</th><th>操作</th></tr></thead>
+                <tbody id="bo-roles-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 後台子頁 8：新店首次開通 Q&A 嫁接中心（僅測試導入期開通，交付確認後永久關閉隱藏） -->
+          <div id="bo-panel-onboarding" hidden>
+            <div class="kpi-box" style="margin-bottom:12px;">
+              <div class="card-title">🚀 新店首次開通 Q&amp;A 引導嫁接中心（開發方交付專用）</div>
+              <p class="card-desc">請依《新店導入基本資料收集 Q&amp;A 問卷》填寫門市骨架參數，一次寫入完成後由買方確認即可關閉隱藏。</p>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <input id="ob-brand" class="input-ctrl" type="text" placeholder="Q1 品牌全名">
+                <input id="ob-store" class="input-ctrl" type="text" placeholder="Q1 門市名稱">
+                <input id="ob-stations" class="input-ctrl" type="text" placeholder="Q2 崗位清單（逗號分隔）" style="flex:1;">
+              </div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <button id="ob-apply-btn" type="button" class="btn btn-amber">✨ 套用門市骨架設定</button>
+                <button id="ob-close-btn" type="button" class="btn" style="border-color:var(--red);color:#fca5a5;">🔒 確認交付並永久關閉開通中心</button>
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
+
+      <!-- ================= 模組 2B：📦 ERP 進銷存與製程良率中心 ================= -->
+      <section id="mod-erp" class="grid" hidden>
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">📦 ERP 進銷存、製程良率與成本控制中心</h2>
+              <div class="card-desc" style="margin:0;">即時存貨估值、安全水位叫貨、品項製程良率（含醬汁包材真實成本）、PO 追蹤、AvT 差異與庫存流水帳。</div>
+            </div>
+            <button id="erp-reload-btn" type="button" class="btn btn-amber">🔄 更新 ERP 數據</button>
+          </div>
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div class="kpi-box"><div class="kpi-label">即時存貨資產總值</div><div id="erp-kpi-val" class="kpi-num">--</div></div>
+            <div class="kpi-box"><div class="kpi-label">低於安全水位待叫貨</div><div id="erp-kpi-low" class="kpi-num">--</div></div>
+            <div class="kpi-box"><div class="kpi-label">AvT 異常耗損品項</div><div id="erp-kpi-avt" class="kpi-num">--</div></div>
+            <div class="kpi-box"><div class="kpi-label">近期採購單（PO）數</div><div id="erp-kpi-po" class="kpi-num">--</div></div>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <details class="acct-fold" open>
+            <summary>📊 安全水位叫貨與庫存估值表 ▾</summary>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="acct-table">
+                <thead><tr><th>品項</th><th class="num">現有庫存</th><th class="num">安全水位</th><th class="num">建議叫貨</th><th class="num">移動均價</th><th class="num">存貨估值</th></tr></thead>
+                <tbody id="erp-val-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+          <details class="acct-fold" open>
+            <summary>🧪 品項製程良率與真實單位成本表 ▾</summary>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="acct-table">
+                <thead><tr><th>品項</th><th>階段</th><th class="num">標準良率</th><th class="num">30日實測</th><th class="num">真實製程成本</th><th class="num">售價</th></tr></thead>
+                <tbody id="erp-proc-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <div class="grid-2-wide">
+          <details class="acct-fold">
+            <summary>🚚 採購單（PO）狀態追蹤 ▾</summary>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="acct-table">
+                <thead><tr><th>PO 單號</th><th>廠商</th><th>狀態</th><th class="num">下單金額</th><th class="num">實收金額</th></tr></thead>
+                <tbody id="erp-po-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+          <details class="acct-fold">
+            <summary>📉 AvT 理論 vs 實際消耗差異表 ▾</summary>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="acct-table">
+                <thead><tr><th>日期</th><th>品項</th><th class="num">理論耗用</th><th class="num">實際耗用</th><th class="num">未解釋耗損</th></tr></thead>
+                <tbody id="erp-avt-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <details class="acct-fold">
+          <summary>📒 庫存異動流水帳與人工盤盈虧校正 ▾</summary>
+          <div id="erp-adj-form" class="row-flex" style="margin:10px 0;">
+            <input id="erp-adj-sku" class="input-ctrl" type="text" placeholder="SKU 代碼（例：ZKS-RAW-SQ-001）">
+            <input id="erp-adj-name" class="input-ctrl" type="text" placeholder="品項名稱">
+            <input id="erp-adj-delta" class="input-ctrl" type="number" step="0.1" placeholder="增減量（如 -1.5）" style="width:140px;">
+            <input id="erp-adj-note" class="input-ctrl" type="text" placeholder="校正原因說明" style="flex:1;">
+            <button id="erp-adj-btn" type="button" class="btn btn-amber">✍️ 寫入異動流水帳</button>
+          </div>
+          <div class="table-wrap">
+            <table class="acct-table">
+              <thead><tr><th>時間</th><th>品項</th><th>異動類型</th><th class="num">變動量</th><th class="num">異動後庫存</th><th>操作人／備註</th></tr></thead>
+              <tbody id="erp-ledger-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- ================= 模組 2C：📒 會計總帳與稅務中心（僅 CEO / 會計） ================= -->
+      <section id="mod-accounting" class="grid" hidden>
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;">
+            <div>
+              <h2 class="card-title" style="margin:0;">📒 會計總帳、標準 6 大類損益表與稅務結算中心</h2>
+              <div class="card-desc" style="margin:0;">僅計入「已審核核准（APPROVED）」單據；整合應計制損益、AP 帳齡核銷、統一發票進項費用與月結關帳鎖定。</div>
+            </div>
+            <div class="row-flex">
+              <button id="acct-reload-btn" type="button" class="btn btn-amber">🔄 更新會計總帳</button>
+              <button id="acct-tax-csv-btn" type="button" class="btn">📥 匯出 401 報稅進項明細 CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="acct-fold" open>
+          <summary>📑 標準餐飲 6 大類月度損益表（應計制｜僅含已審核單據） ▾</summary>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="acct-table">
+              <thead><tr><th>月份</th><th class="num">營業淨額</th><th class="num">銷貨成本 COGS</th><th class="num">營業毛利</th><th class="num">人事總額(含提撥)</th><th class="num">營業費用 OPEX</th><th class="num">營業淨利</th></tr></thead>
+              <tbody id="acct-pnl-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <div class="grid-2-wide">
+          <details class="acct-fold" open>
+            <summary>💳 應付帳款（AP）帳齡分析與批次付款核銷 ▾</summary>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="acct-table">
+                <thead><tr><th>廠商</th><th class="num">0-30天</th><th class="num">31-60天</th><th class="num">61天+</th><th class="num">應付總計</th></tr></thead>
+                <tbody id="acct-ap-tbody"></tbody>
+              </table>
+            </div>
+            <div class="kpi-box" style="margin-top:10px;">
+              <div class="card-title" style="font-size:14px;">✅ 待核銷已審核進貨單（勾選後一鍵標記 PAID）</div>
+              <div id="acct-unpaid-list" style="max-height:180px;overflow-y:auto;margin-bottom:8px;"></div>
+              <div class="row-flex">
+                <input id="ap-last5" class="input-ctrl" type="text" placeholder="匯款帳號後5碼" style="width:140px;">
+                <input id="ap-ref" class="input-ctrl" type="text" placeholder="銀行轉帳水單號" style="flex:1;">
+                <button id="ap-pay-btn" type="button" class="btn btn-amber">💸 批次核銷付款</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="acct-fold" open>
+            <summary>🧾 營業費用與進項統一發票分類帳 ▾</summary>
+            <div class="row-flex" style="margin:10px 0;">
+              <input id="exp-date" class="input-ctrl" type="date">
+              <select id="exp-cat" class="select-ctrl">
+                <option value="UTILITIES">水電瓦斯費</option>
+                <option value="RENT">店面租金</option>
+                <option value="REPAIR">設備修繕保養</option>
+                <option value="SUPPLIES">清潔與消耗品</option>
+                <option value="MARKETING">行銷廣告費</option>
+                <option value="PLATFORM_FEE">外送平台費用</option>
+                <option value="MISC">其他雜項支出</option>
+              </select>
+              <input id="exp-vendor" class="input-ctrl" type="text" placeholder="廠商／受款對象">
+              <input id="exp-inv" class="input-ctrl" type="text" placeholder="發票號碼（AB12345678）" style="width:180px;">
+              <input id="exp-taxid" class="input-ctrl" type="text" placeholder="賣方統編(8碼)" style="width:130px;">
+              <select id="exp-taxtype" class="select-ctrl">
+                <option value="TAXABLE_5">5% 應稅</option>
+                <option value="EXEMPT">免稅</option>
+                <option value="RECEIPT">免用發票收據</option>
+              </select>
+              <input id="exp-gross" class="input-ctrl" type="number" placeholder="含稅金額 NT$" style="width:140px;">
+              <button id="exp-save-btn" type="button" class="btn btn-amber">➕ 登錄費用憑證</button>
+            </div>
+            <div class="table-wrap">
+              <table class="acct-table">
+                <thead><tr><th>日期</th><th>科目</th><th>廠商／發票</th><th class="num">未稅</th><th class="num">稅額</th><th class="num">含稅總額</th></tr></thead>
+                <tbody id="acct-exp-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+
+        <details class="acct-fold">
+          <summary>🔒 會計月結關帳鎖定管理（鎖定後禁止修改該月單據；僅執行長可解鎖） ▾</summary>
+          <div class="row-flex" style="margin:10px 0;">
+            <input id="lock-month" class="input-ctrl" type="month">
+            <input id="lock-reason" class="input-ctrl" type="text" placeholder="解鎖原因（僅執行長解鎖必填）" style="flex:1;">
+            <button id="lock-close-btn" type="button" class="btn btn-amber">🔒 鎖定該月關帳</button>
+            <button id="lock-open-btn" type="button" class="btn" hidden>🔓 執行長解鎖該月</button>
+          </div>
+          <div id="acct-locks-wrap"></div>
+        </details>
       </section>
 
       <!-- ================= 模組 4：📜 全員執行歷程（戰情室最後一個項目，純文字） ================= -->
@@ -797,11 +1072,14 @@
       }
 
       function switchModule(modKey) {
-        if (state.actualRole === "TRAINEE_MANAGER" && (modKey === "reviews" || modKey === "timeline")) {
+        if (state.actualRole === "TRAINEE_MANAGER" && (modKey === "reviews" || modKey === "timeline" || modKey === "accounting")) {
+          modKey = "overview";
+        }
+        if (modKey === "accounting" && state.actualRole !== "CEO" && state.actualRole !== "ACCOUNTANT") {
           modKey = "overview";
         }
         state.activeMod = modKey;
-        ["overview", "reviews", "backoffice", "timeline"].forEach(function (k) {
+        ["overview", "erp", "accounting", "reviews", "backoffice", "timeline"].forEach(function (k) {
           var el = document.getElementById("mod-" + k);
           if (el) el.hidden = (k !== modKey);
         });
@@ -811,17 +1089,20 @@
         Array.prototype.forEach.call(dom.mobileNav.querySelectorAll(".tab-btn"), function (b) {
           b.className = "tab-btn" + (b.getAttribute("data-mod") === modKey ? " is-active" : "");
         });
-        if (modKey === "backoffice") loadMasterData();
+        if (modKey === "erp") loadErpOverview();
+        if (modKey === "accounting" && (state.actualRole === "CEO" || state.actualRole === "ACCOUNTANT")) loadAccountingOverview();
+        if (modKey === "backoffice") { loadMasterData(); loadStoreSettings(); }
         if (modKey === "timeline" && state.actualRole !== "TRAINEE_MANAGER") loadActivityTimeline();
       }
 
       function switchBoTab(boKey) {
         var canMgr = (state.actualRole === "CEO" || state.actualRole === "MANAGER");
-        if (boKey === "rbac" && state.actualRole !== "CEO") boKey = "sku";
+        if ((boKey === "rbac" || boKey === "roles" || boKey === "onboarding") && state.actualRole !== "CEO") boKey = "sku";
+        if (boKey === "onboarding" && !state.onboardingWizardEnabled) boKey = "sku";
         if ((boKey === "payroll" || boKey === "match") && state.actualRole !== "CEO" && state.actualRole !== "ACCOUNTANT") boKey = "sku";
-        if ((boKey === "settings" || boKey === "leave" || boKey === "announce") && !canMgr) boKey = "sku";
+        if ((boKey === "settings" || boKey === "leave" || boKey === "announce" || boKey === "notif") && !canMgr) boKey = "sku";
         state.activeBo = boKey;
-        ["settings", "sku", "bom", "leave", "announce", "payroll", "match", "rbac"].forEach(function (k) {
+        ["settings", "sku", "bom", "leave", "announce", "notif", "payroll", "match", "rbac", "roles", "onboarding"].forEach(function (k) {
           var p = document.getElementById("bo-panel-" + k);
           if (p) p.hidden = (k !== boKey);
         });
@@ -830,7 +1111,9 @@
         });
         if (boKey === "settings" && canMgr) loadStoreSettings();
         if (boKey === "announce" && canMgr) loadAnnouncements();
+        if (boKey === "notif" && canMgr) loadNotifSchedules();
         if (boKey === "rbac" && state.actualRole === "CEO") loadRbacList();
+        if (boKey === "roles" && state.actualRole === "CEO") loadStoreRoles();
         if (boKey === "payroll" && (state.actualRole === "CEO" || state.actualRole === "ACCOUNTANT")) loadPayrollTable();
       }
 
@@ -847,10 +1130,20 @@
         dom.toggleViewBtn.hidden = (state.actualRole !== "CEO");
         dom.toggleViewBtn.textContent = state.viewAsManager ? "切回執行長完整視角" : "模擬店長檢視";
 
+        var sideAcct = document.getElementById("side-acct-btn");
+        var mobAcct = document.getElementById("mob-acct-btn");
+        if (sideAcct) sideAcct.hidden = !(isCeoView || isAcc);
+        if (mobAcct) mobAcct.hidden = !(isCeoView || isAcc);
+
         dom.sideReviewBtn.hidden = isTrainee;
         dom.mobReviewBtn.hidden = isTrainee;
         dom.sideTimelineBtn.hidden = isTrainee;
         dom.mobTimelineBtn.hidden = isTrainee;
+
+        var erpAdjForm = document.getElementById("erp-adj-form");
+        if (erpAdjForm) erpAdjForm.hidden = isTrainee || isAcc;
+        var lockOpenBtn = document.getElementById("lock-open-btn");
+        if (lockOpenBtn) lockOpenBtn.hidden = !isCeoView;
 
         if (dom.boSettingsTab) dom.boSettingsTab.hidden = !canMgr;
         var ceoFinRow = document.getElementById("set-ceo-fin-row");
@@ -859,6 +1152,13 @@
         if (pettyWrap) pettyWrap.hidden = !isCeoView;
         if (dom.boLeaveTab) dom.boLeaveTab.hidden = !canMgr;
         if (dom.boAnnounceTab) dom.boAnnounceTab.hidden = !canMgr;
+        var boNotifTab = document.getElementById("bo-notif-tab");
+        var boRolesTab = document.getElementById("bo-roles-tab");
+        var boOnboardTab = document.getElementById("bo-onboarding-tab");
+        if (boNotifTab) boNotifTab.hidden = !canMgr;
+        if (boRolesTab) boRolesTab.hidden = !isCeoView;
+        if (boOnboardTab) boOnboardTab.hidden = !(isCeoView && state.onboardingWizardEnabled === true);
+
         dom.boBatchBox.hidden = isTrainee || isAcc;
         dom.boBomFormBox.hidden = isTrainee || isAcc;
         dom.boPayrollTab.hidden = !(isCeoView || isAcc);
@@ -1081,6 +1381,7 @@
           clearNode(dom.approvalListWrap);
         }
         renderTodayOpsBoard((data && data.today_ops_status) || {});
+        if (typeof renderCircuitBreakers === "function") renderCircuitBreakers(data || {});
 
         if (state.actualRole === "CEO") {
           var prime = (data && data.prime) || { food_pct: 0, labor_pct: 0, total_pct: 0, light: "GREEN", bep_status: "NORMAL", bep_pct: 0, bep_target: 300000, mtd_rev: 0 };
@@ -1317,6 +1618,8 @@
           if (dom.setWasteRedline) dom.setWasteRedline.value = cfg.waste_redline_pct || 3.0;
           if (dom.set86List) dom.set86List.value = Array.isArray(cfg.sold_out_86_list) ? cfg.sold_out_86_list.join(", ") : "";
           if (dom.setPettyToggle) dom.setPettyToggle.checked = Boolean(cfg.enable_petty_cash_ledger === true);
+          state.onboardingWizardEnabled = Boolean(cfg.enable_onboarding_wizard === true);
+          applyRoleView();
         } catch (e) { showToast("載入門市設定失敗。"); }
       }
 
@@ -1707,8 +2010,449 @@
       setDateRangeByGran("WEEK");
       var twToday = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
       dom.payMonth.value = twToday.slice(0, 7);
+      var expDateEl = document.getElementById("exp-date");
+      var lockMonthEl = document.getElementById("lock-month");
+      if (expDateEl) expDateEl.value = twToday;
+      if (lockMonthEl) lockMonthEl.value = twToday.slice(0, 7);
       dom.tlStart.value = dom.rangeAStart.value;
       dom.tlEnd.value = twToday;
+
+      // ================= v5.2 7大熔斷燈號、ERP、會計總帳、LINE 排程、動態角色、交付鎖定開通中心 =================
+      function renderCircuitBreakers(data) {
+        var strip = document.getElementById("circuit-breaker-strip");
+        var scoreEl = document.getElementById("store-health-score");
+        if (!strip) return;
+        clearNode(strip);
+        var prime = (data && data.prime) || {};
+        var alerts = (data && Array.isArray(data.pending_approvals)) ? data.pending_approvals : [];
+        var spikes = (data && Array.isArray(data.price_spike_top5)) ? data.price_spike_top5 : [];
+        var hasTempBad = alerts.some(function (a) { return String(a.alert_type || "").indexOf("TEMP") !== -1; });
+        var hasCashBad = alerts.some(function (a) { return String(a.alert_type || "").indexOf("CASH") !== -1; });
+        var hasPosBad = alerts.some(function (a) { return String(a.alert_type || "").indexOf("POS") !== -1; });
+        var items = [
+          { label: "❄️ 冰箱溫控", bad: hasTempBad },
+          { label: "🗑️ 報廢 ≤ 3%", bad: Number(data && data.waste_rate_pct) > 3 },
+          { label: "💰 主要成本 ≤ 70%", bad: Number(prime.total_pct || 0) > 70 },
+          { label: "💵 錢箱 ±100", bad: hasCashBad },
+          { label: "🧾 POS作廢 ≤ 2%", bad: hasPosBad },
+          { label: "📈 進價漲幅 ≤ 5%", bad: spikes.length > 0 },
+          { label: "⚖️ AvT 盤差", bad: false }
+        ];
+        var badCount = 0;
+        items.forEach(function (it) {
+          if (it.bad) badCount += 1;
+          var pill = document.createElement("span");
+          pill.className = "health-pill " + (it.bad ? "is-bad" : "is-ok");
+          pill.textContent = (it.bad ? "🔴 " : "🟢 ") + it.label;
+          strip.appendChild(pill);
+        });
+        if (scoreEl) {
+          var score = Math.max(0, 100 - badCount * 14);
+          scoreEl.textContent = "門市健康總分 " + score + " / 100";
+          scoreEl.className = "badge " + (score >= 85 ? "badge-green" : "badge-red");
+        }
+      }
+      renderCircuitBreakers({});
+
+      async function loadErpOverview() {
+        try {
+          var isTrainee = (state.actualRole === "TRAINEE_MANAGER");
+          var r1 = await callGateway("ERP_INVENTORY_OVERVIEW", {});
+          var r2 = await callGateway("ERP_PO_TRACKING_LIST", {});
+          var d = (r1.ok && r1.data && (r1.data.data || r1.data)) || {};
+          var pos = (r2.ok && r2.data && ((r2.data.data && r2.data.data.purchase_orders) || r2.data.purchase_orders)) || [];
+          var kVal = document.getElementById("erp-kpi-val");
+          var kLow = document.getElementById("erp-kpi-low");
+          var kAvt = document.getElementById("erp-kpi-avt");
+          var kPo = document.getElementById("erp-kpi-po");
+          if (kVal) kVal.textContent = isTrainee ? "（見習去敏）" : fmtCurrency(d.total_valuation_amt || 0);
+          if (kLow) kLow.textContent = String(d.low_stock_count || 0) + " 項";
+          if (kAvt) kAvt.textContent = String(d.avt_alert_count || 0) + " 項";
+          if (kPo) kPo.textContent = String(pos.length) + " 張";
+
+          var vTb = document.getElementById("erp-val-tbody");
+          if (vTb) {
+            clearNode(vTb);
+            (d.valuation_list || []).forEach(function (v) {
+              var tr = document.createElement("tr");
+              [v.item_name, v.current_stock_qty + " " + v.unit, String(v.safety_stock_qty), String(v.suggested_order_qty), isTrainee ? "去敏" : fmtCurrency(v.weighted_avg_cost || 0), isTrainee ? "去敏" : fmtCurrency(v.stock_valuation_amt || 0)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx > 0) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              vTb.appendChild(tr);
+            });
+          }
+          var pTb = document.getElementById("erp-proc-tbody");
+          if (pTb) {
+            clearNode(pTb);
+            (d.process_metrics || []).forEach(function (pr) {
+              var tr = document.createElement("tr");
+              [pr.item_name, pr.process_stage || "RAW", pr.standard_yield_pct + "%", pr.actual_yield_pct + "%", isTrainee ? "去敏" : fmtCurrency(pr.true_process_unit_cost || 0), isTrainee ? "去敏" : fmtCurrency(pr.selling_price || 0)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx >= 2) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              pTb.appendChild(tr);
+            });
+          }
+          var poTb = document.getElementById("erp-po-tbody");
+          if (poTb) {
+            clearNode(poTb);
+            pos.forEach(function (po) {
+              var tr = document.createElement("tr");
+              [po.po_number || "--", po.supplier_name || "", po.status || "OPEN", isTrainee ? "去敏" : fmtCurrency(po.ordered_total || 0), isTrainee ? "去敏" : fmtCurrency(po.received_total || 0)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx >= 3) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              poTb.appendChild(tr);
+            });
+          }
+          var avtTb = document.getElementById("erp-avt-tbody");
+          if (avtTb) {
+            clearNode(avtTb);
+            (d.avt_list || []).forEach(function (a) {
+              var tr = document.createElement("tr");
+              [a.audit_date || "", a.item_name || "", String(a.theoretical_used_qty), String(a.actual_used_qty), String(a.unexplained_shrinkage_qty)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx >= 2) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              avtTb.appendChild(tr);
+            });
+          }
+          var lTb = document.getElementById("erp-ledger-tbody");
+          if (lTb) {
+            clearNode(lTb);
+            (d.ledger_list || []).forEach(function (l) {
+              var tr = document.createElement("tr");
+              [String(l.created_at || "").slice(0, 16).replace("T", " "), l.item_name, l.tx_type, String(l.qty_delta), String(l.qty_after), (l.verified_user_name || "") + " " + (l.notes || "")].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx === 3 || idx === 4) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              lTb.appendChild(tr);
+            });
+          }
+        } catch (e) { showToast("載入 ERP 進銷存資料失敗。"); }
+      }
+
+      async function loadAccountingOverview() {
+        try {
+          var r = await callGateway("ACCT_OVERVIEW_FETCH", {});
+          var d = (r.ok && r.data && (r.data.data || r.data)) || {};
+          var pnlTb = document.getElementById("acct-pnl-tbody");
+          if (pnlTb) {
+            clearNode(pnlTb);
+            (d.pnl_months || []).forEach(function (m) {
+              var tr = document.createElement("tr");
+              [m.period_month, fmtCurrency(m.net_sales), fmtCurrency(m.total_cogs), fmtCurrency(m.gross_profit), fmtCurrency(m.total_labor_cost), fmtCurrency(m.total_opex), fmtCurrency(m.operating_profit)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx > 0) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              pnlTb.appendChild(tr);
+            });
+          }
+          var apTb = document.getElementById("acct-ap-tbody");
+          if (apTb) {
+            clearNode(apTb);
+            (d.ap_aging || []).forEach(function (ap) {
+              var tr = document.createElement("tr");
+              [ap.supplier_name, fmtCurrency(ap.bucket_0_30), fmtCurrency(ap.bucket_31_60), fmtCurrency(ap.bucket_61_plus), fmtCurrency(ap.total_ap_balance)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx > 0) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              apTb.appendChild(tr);
+            });
+          }
+          var unpaidWrap = document.getElementById("acct-unpaid-list");
+          if (unpaidWrap) {
+            clearNode(unpaidWrap);
+            (d.unpaid_vouchers || []).forEach(function (v) {
+              var lb = document.createElement("label");
+              lb.style.display = "block"; lb.style.padding = "4px 0"; lb.style.fontSize = "13px";
+              var cb = document.createElement("input");
+              cb.type = "checkbox"; cb.className = "ap-voucher-cb"; cb.value = v.voucher_id; cb.setAttribute("data-amt", String(v.total_amount || 0));
+              lb.appendChild(cb);
+              lb.appendChild(document.createTextNode(" " + (v.voucher_date || "") + "｜" + (v.supplier_name || "廠商") + "｜" + fmtCurrency(v.total_amount || 0)));
+              unpaidWrap.appendChild(lb);
+            });
+          }
+          var expTb = document.getElementById("acct-exp-tbody");
+          if (expTb) {
+            clearNode(expTb);
+            (d.expenses || []).forEach(function (ex) {
+              var tr = document.createElement("tr");
+              [ex.expense_date, ex.expense_category, (ex.vendor_name || "") + (ex.invoice_no ? (" / " + ex.invoice_no) : ""), fmtCurrency(ex.net_amount), fmtCurrency(ex.tax_amount), fmtCurrency(ex.gross_amount)].forEach(function (txt, idx) {
+                var td = document.createElement("td"); if (idx >= 3) td.className = "num"; td.textContent = txt; tr.appendChild(td);
+              });
+              expTb.appendChild(tr);
+            });
+          }
+          var locksWrap = document.getElementById("acct-locks-wrap");
+          if (locksWrap) {
+            clearNode(locksWrap);
+            (d.period_locks || []).forEach(function (lk) {
+              var div = document.createElement("div");
+              div.className = "kpi-box"; div.style.marginBottom = "6px";
+              div.textContent = (lk.lock_status === "LOCKED" ? "🔒 " : "🔓 ") + lk.period_month + "｜狀態：" + lk.lock_status + (lk.locked_by ? ("｜鎖定人：" + lk.locked_by) : "");
+              locksWrap.appendChild(div);
+            });
+          }
+        } catch (e) { showToast("載入會計總帳失敗。"); }
+      }
+
+      async function loadNotifSchedules() {
+        try {
+          var r = await callGateway("NOTIF_SCHEDULE_LIST", {});
+          var d = (r.ok && r.data && (r.data.data || r.data)) || {};
+          var tb = document.getElementById("bo-notif-tbody");
+          if (!tb) return;
+          clearNode(tb);
+          (d.schedules || []).forEach(function (s) {
+            var tr = document.createElement("tr");
+            var targetDesc = s.recipient_mode + " (" + ((s.target_stations && s.target_stations.length) ? s.target_stations.join("/") : (s.target_roles || []).join("/")) + ")";
+            [s.notif_label, s.send_time_hhmm, (s.schedule_days || []).join(","), targetDesc, s.is_enabled ? "✅ 啟用" : "⏸️ 停用"].forEach(function (txt) {
+              var td = document.createElement("td"); td.textContent = txt; tr.appendChild(td);
+            });
+            var tdAct = document.createElement("td");
+            var editBtn = document.createElement("button");
+            editBtn.type = "button"; editBtn.className = "btn"; editBtn.style.minHeight = "34px"; editBtn.textContent = "編輯";
+            editBtn.addEventListener("click", function () {
+              document.getElementById("nf-key").value = s.notif_key || "";
+              document.getElementById("nf-label").value = s.notif_label || "";
+              document.getElementById("nf-time").value = s.send_time_hhmm || "16:15";
+              document.getElementById("nf-mode").value = s.recipient_mode || "ALL_ACTIVE_STAFF";
+              document.getElementById("nf-days").value = (s.schedule_days || []).join(",");
+              document.getElementById("nf-stations").value = (s.target_stations || []).join(",");
+              document.getElementById("nf-roles").value = (s.target_roles || []).join(",");
+              document.getElementById("nf-task-kw").value = s.target_task_keyword || "";
+              document.getElementById("nf-prefix").value = s.custom_message_prefix || "";
+              document.getElementById("nf-enabled").checked = Boolean(s.is_enabled);
+            });
+            var delBtn = document.createElement("button");
+            delBtn.type = "button"; delBtn.className = "btn"; delBtn.style.minHeight = "34px"; delBtn.style.marginLeft = "6px"; delBtn.textContent = "刪除";
+            delBtn.addEventListener("click", async function () {
+              await callGateway("NOTIF_SCHEDULE_DELETE", { notif_key: s.notif_key });
+              showToast("🗑️ 已刪除通知排程。");
+              loadNotifSchedules();
+            });
+            tdAct.appendChild(editBtn); tdAct.appendChild(delBtn);
+            tr.appendChild(tdAct);
+            tb.appendChild(tr);
+          });
+        } catch (e) { showToast("載入 LINE 排程失敗。"); }
+      }
+
+      async function loadStoreRoles() {
+        try {
+          var r = await callGateway("ROLE_CONFIG_LIST", {});
+          var d = (r.ok && r.data && (r.data.data || r.data)) || {};
+          var tb = document.getElementById("bo-roles-tbody");
+          if (!tb) return;
+          clearNode(tb);
+          (d.roles || []).forEach(function (rl) {
+            var tr = document.createElement("tr");
+            var p = rl.permissions || {};
+            var summary = Object.keys(p).filter(function (k) { return p[k] === true; }).join(", ") || "基礎權限";
+            [rl.role_code, rl.display_name, p.field_launcher_mode || "FULL", summary].forEach(function (txt) {
+              var td = document.createElement("td"); td.textContent = txt; tr.appendChild(td);
+            });
+            var tdAct = document.createElement("td");
+            var editBtn = document.createElement("button");
+            editBtn.type = "button"; editBtn.className = "btn"; editBtn.style.minHeight = "34px"; editBtn.textContent = "載入編輯";
+            editBtn.addEventListener("click", function () {
+              document.getElementById("rl-code").value = rl.role_code || "";
+              document.getElementById("rl-name").value = rl.display_name || "";
+              document.getElementById("rl-launcher").value = p.field_launcher_mode || "FULL";
+              document.getElementById("rl-p-fin").checked = Boolean(p.view_financial_amounts);
+              document.getElementById("rl-p-dash").checked = Boolean(p.view_dashboard);
+              document.getElementById("rl-p-erp").checked = Boolean(p.view_erp);
+              document.getElementById("rl-p-acct").checked = Boolean(p.view_accounting);
+              document.getElementById("rl-p-appr").checked = Boolean(p.approve_ocr_and_forms);
+              document.getElementById("rl-p-set").checked = Boolean(p.manage_settings_and_notif);
+              document.getElementById("rl-p-rbac").checked = Boolean(p.manage_rbac);
+            });
+            tdAct.appendChild(editBtn);
+            if (!rl.is_system_locked) {
+              var delBtn = document.createElement("button");
+              delBtn.type = "button"; delBtn.className = "btn"; delBtn.style.minHeight = "34px"; delBtn.style.marginLeft = "6px"; delBtn.textContent = "停用";
+              delBtn.addEventListener("click", async function () {
+                await callGateway("ROLE_CONFIG_DELETE", { role_code: rl.role_code });
+                showToast("已停用角色：" + rl.display_name);
+                loadStoreRoles();
+              });
+              tdAct.appendChild(delBtn);
+            }
+            tr.appendChild(tdAct);
+            tb.appendChild(tr);
+          });
+        } catch (e) { showToast("載入動態角色失敗。"); }
+      }
+
+      var erpReloadBtn = document.getElementById("erp-reload-btn");
+      if (erpReloadBtn) erpReloadBtn.addEventListener("click", loadErpOverview);
+      var erpAdjBtn = document.getElementById("erp-adj-btn");
+      if (erpAdjBtn) erpAdjBtn.addEventListener("click", async function () {
+        var sku = document.getElementById("erp-adj-sku").value.trim();
+        var delta = Number(document.getElementById("erp-adj-delta").value);
+        if (!sku || isNaN(delta) || delta === 0) { showToast("請填寫 SKU 代碼與非零增減數量。"); return; }
+        erpAdjBtn.disabled = true;
+        try {
+          var r = await callGateway("ERP_STOCK_ADJUST_SUBMIT", {
+            item_id: sku, item_name: document.getElementById("erp-adj-name").value.trim(),
+            qty_delta: delta, notes: document.getElementById("erp-adj-note").value.trim()
+          });
+          if (r.ok) { showToast("✅ 已寫入庫存異動流水帳！"); loadErpOverview(); }
+          else showToast("寫入失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { erpAdjBtn.disabled = false; }
+      });
+
+      var acctReloadBtn = document.getElementById("acct-reload-btn");
+      if (acctReloadBtn) acctReloadBtn.addEventListener("click", loadAccountingOverview);
+      var apPayBtn = document.getElementById("ap-pay-btn");
+      if (apPayBtn) apPayBtn.addEventListener("click", async function () {
+        var cbs = document.querySelectorAll(".ap-voucher-cb:checked");
+        var ids = [], totalAmt = 0;
+        Array.prototype.forEach.call(cbs, function (c) { ids.push(c.value); totalAmt += Number(c.getAttribute("data-amt") || 0); });
+        if (!ids.length) { showToast("請至少勾選一筆待核銷進貨單。"); return; }
+        apPayBtn.disabled = true;
+        try {
+          var r = await callGateway("ACCT_AP_BATCH_PAY", {
+            voucher_ids: ids, total_paid_amount: totalAmt,
+            bank_account_last5: document.getElementById("ap-last5").value.trim(),
+            transfer_ref_no: document.getElementById("ap-ref").value.trim()
+          });
+          if (r.ok) { showToast("✅ 已批次核銷 " + ids.length + " 筆應付貨款！"); loadAccountingOverview(); }
+          else showToast("核銷失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { apPayBtn.disabled = false; }
+      });
+
+      var expSaveBtn = document.getElementById("exp-save-btn");
+      if (expSaveBtn) expSaveBtn.addEventListener("click", async function () {
+        var vendor = document.getElementById("exp-vendor").value.trim();
+        var gross = Number(document.getElementById("exp-gross").value);
+        if (!vendor || !gross) { showToast("請填寫廠商名稱與含稅金額。"); return; }
+        expSaveBtn.disabled = true;
+        try {
+          var r = await callGateway("ACCT_EXPENSE_UPSERT", {
+            expense_date: document.getElementById("exp-date").value,
+            expense_category: document.getElementById("exp-cat").value,
+            vendor_name: vendor, invoice_no: document.getElementById("exp-inv").value.trim(),
+            seller_tax_id: document.getElementById("exp-taxid").value.trim(),
+            tax_type: document.getElementById("exp-taxtype").value, gross_amount: gross
+          });
+          if (r.ok) { showToast("✅ 已登錄費用憑證並自動拆算 5% 稅額！"); document.getElementById("exp-vendor").value = ""; document.getElementById("exp-gross").value = ""; loadAccountingOverview(); }
+          else showToast("登錄失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { expSaveBtn.disabled = false; }
+      });
+
+      var acctTaxCsvBtn = document.getElementById("acct-tax-csv-btn");
+      if (acctTaxCsvBtn) acctTaxCsvBtn.addEventListener("click", async function () {
+        acctTaxCsvBtn.disabled = true;
+        try {
+          var r = await callGateway("ACCT_TAX_EXPORT_CSV", {});
+          var csv = r.ok && r.data && ((r.data.data && r.data.data.csv_content) || r.data.csv_content);
+          if (typeof csv === "string") {
+            var clean = sanitizeCsvFormula(csv);
+            var blob = new Blob(["\uFEFF" + clean], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a"); a.href = url; a.download = "zks_401_tax_input_" + twToday + ".csv";
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast("✅ 已匯出台灣 401 報稅進項明細 CSV！");
+          } else showToast("匯出失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { acctTaxCsvBtn.disabled = false; }
+      });
+
+      var lockCloseBtn = document.getElementById("lock-close-btn");
+      if (lockCloseBtn) lockCloseBtn.addEventListener("click", async function () {
+        var r = await callGateway("ACCT_PERIOD_LOCK_TOGGLE", { period_month: document.getElementById("lock-month").value, lock_status: "LOCKED" });
+        if (r.ok) { showToast("🔒 已完成月份關帳鎖定！"); loadAccountingOverview(); }
+      });
+      var lockOpenBtn = document.getElementById("lock-open-btn");
+      if (lockOpenBtn) lockOpenBtn.addEventListener("click", async function () {
+        var reason = document.getElementById("lock-reason").value.trim();
+        if (!reason) { showToast("執行長解鎖關帳月份須填寫解鎖原因。"); return; }
+        var r = await callGateway("ACCT_PERIOD_LOCK_TOGGLE", { period_month: document.getElementById("lock-month").value, lock_status: "OPEN", unlock_reason: reason });
+        if (r.ok) { showToast("🔓 執行長已解鎖該月份。"); loadAccountingOverview(); }
+      });
+
+      var nfReloadBtn = document.getElementById("nf-reload-btn");
+      if (nfReloadBtn) nfReloadBtn.addEventListener("click", loadNotifSchedules);
+      var nfSaveBtn = document.getElementById("nf-save-btn");
+      if (nfSaveBtn) nfSaveBtn.addEventListener("click", async function () {
+        nfSaveBtn.disabled = true;
+        try {
+          var r = await callGateway("NOTIF_SCHEDULE_SAVE", {
+            notif_key: document.getElementById("nf-key").value.trim(),
+            notif_label: document.getElementById("nf-label").value.trim(),
+            send_time_hhmm: document.getElementById("nf-time").value || "16:15",
+            recipient_mode: document.getElementById("nf-mode").value,
+            schedule_days: document.getElementById("nf-days").value.split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean),
+            target_stations: document.getElementById("nf-stations").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
+            target_roles: document.getElementById("nf-roles").value.split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean),
+            target_task_keyword: document.getElementById("nf-task-kw").value.trim(),
+            custom_message_prefix: document.getElementById("nf-prefix").value.trim(),
+            is_enabled: Boolean(document.getElementById("nf-enabled").checked)
+          });
+          if (r.ok) { showToast("✅ LINE 動態通知排程已儲存生效！"); loadNotifSchedules(); }
+          else showToast("儲存排程失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { nfSaveBtn.disabled = false; }
+      });
+      var nfTestBtn = document.getElementById("nf-test-btn");
+      if (nfTestBtn) nfTestBtn.addEventListener("click", async function () {
+        var r = await callGateway("NOTIF_SCHEDULE_TEST_PUSH", {
+          notif_label: document.getElementById("nf-label").value.trim(),
+          custom_message_prefix: document.getElementById("nf-prefix").value.trim()
+        });
+        if (r.ok) showToast("🧪 已發送 LINE 測試通知，請檢查您的手機！");
+      });
+
+      var rlReloadBtn = document.getElementById("rl-reload-btn");
+      if (rlReloadBtn) rlReloadBtn.addEventListener("click", loadStoreRoles);
+      var rlSaveBtn = document.getElementById("rl-save-btn");
+      if (rlSaveBtn) rlSaveBtn.addEventListener("click", async function () {
+        var code = document.getElementById("rl-code").value.trim();
+        var name = document.getElementById("rl-name").value.trim();
+        if (!code || !name) { showToast("請填寫角色代碼與顯示名稱。"); return; }
+        rlSaveBtn.disabled = true;
+        try {
+          var r = await callGateway("ROLE_CONFIG_UPSERT", {
+            role_code: code, display_name: name,
+            permissions: {
+              view_financial_amounts: document.getElementById("rl-p-fin").checked,
+              view_dashboard: document.getElementById("rl-p-dash").checked,
+              view_erp: document.getElementById("rl-p-erp").checked,
+              view_accounting: document.getElementById("rl-p-acct").checked,
+              approve_ocr_and_forms: document.getElementById("rl-p-appr").checked,
+              manage_settings_and_notif: document.getElementById("rl-p-set").checked,
+              manage_rbac: document.getElementById("rl-p-rbac").checked,
+              field_launcher_mode: document.getElementById("rl-launcher").value
+            }
+          });
+          if (r.ok) { showToast("✅ 動態角色與權限矩陣已儲存！"); loadStoreRoles(); }
+          else showToast("儲存失敗。");
+        } catch (e) { showToast("連線失敗。"); }
+        finally { rlSaveBtn.disabled = false; }
+      });
+
+      var obApplyBtn = document.getElementById("ob-apply-btn");
+      if (obApplyBtn) obApplyBtn.addEventListener("click", async function () {
+        var r = await callGateway("SAAS_ONBOARDING_IMPORT", {
+          features_patch: {
+            brand_title: document.getElementById("ob-brand").value.trim() || "準烤生台式串烤",
+            store_display_name: document.getElementById("ob-store").value.trim() || "三重創始店",
+            station_list: document.getElementById("ob-stations").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+          }
+        });
+        if (r.ok && r.data && r.data.ok !== false) showToast("✨ 門市骨架設定已套用！");
+        else showToast("本門市開通中心已關閉鎖定。");
+      });
+      var obCloseBtn = document.getElementById("ob-close-btn");
+      if (obCloseBtn) obCloseBtn.addEventListener("click", async function () {
+        var r = await callGateway("SAAS_ONBOARDING_IMPORT", { close_wizard: true });
+        if (r.ok) {
+          state.onboardingWizardEnabled = false;
+          applyRoleView();
+          switchBoTab("sku");
+          showToast("🔒 已確認交付並永久關閉新店開通嫁接中心！");
+        }
+      });
+
       bootDashboard();
     })();
   </script>
